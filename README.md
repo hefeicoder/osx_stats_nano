@@ -2,7 +2,7 @@
 
 # OSX Stats Nano
 
-An ultra-light macOS menu bar system monitor. Pure AppKit, zero dependencies, 180 KB binary, ~1,100 lines of Swift.
+A macOS menu bar system monitor built with AppKit and no third-party dependencies.
 
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
 ![Swift 5.9](https://img.shields.io/badge/Swift-5.9-orange)
@@ -29,13 +29,9 @@ Click the menu bar item for a detailed breakdown with core counts and live-updat
 
 ## Why another stats app?
 
-Most menu bar monitors are bloated — SwiftUI, Combine, third-party charting libraries, 30–100 MB of RAM just to show you a number. OSX Stats Nano is built on one principle: **the monitor should never be the thing slowing you down.**
+Nano keeps one menu bar item across sleep and wake. It skips hidden metrics, caches icons and text measurements, and requests redraws only when readings change enough to matter.
 
-- **Pure AppKit, zero dependencies** — no SwiftUI, no Combine, nothing beyond Apple system frameworks
-- **Zero-alloc draw path** — widgets draw directly to `CGContext`; SF Symbol icons cached at init, not every frame
-- **Change detection** — skips all redraws when your system is idle; silent when nothing changes
-- **Per-monitor polling** — each metric polls on its own interval; GPU can be slow, network can be fast
-- **180 KB binary, ~1,100 lines of Swift** — small enough to read in an afternoon, easy to audit, easy to trust
+You can [measure Nano's resource use](docs/performance.md) on your own Mac. The integration test tracks memory growth, CPU time, wakeups and disk writes during normal polling, rapid redraws and simulated wakes. It can also sample running apps side by side.
 
 ## Install
 
@@ -151,8 +147,8 @@ Monitors (system calls)  →  StatsPoller (background timer)  →  StatsSnapshot
 | **Monitors** | Thin wrappers around Mach (`host_processor_info`, `host_statistics64`), BSD (`getifaddrs`), and IOKit (`IOAccelerator`) |
 | **StatsPoller** | Single `DispatchSourceTimer` on a utility queue; each monitor fires on its own interval |
 | **StatsSnapshot** | Immutable value type with `isDifferent()` — 1% threshold for CPU/Mem/GPU, 1 KB/s for network |
-| **StatusBarView** | Custom `NSView` on the `NSStatusItem` button; rebuilds widget list once per update, `draw()` is zero-alloc |
-| **StatsDetailView** | Pure AppKit `NSStackView` — built lazily via `NSMenuDelegate.menuWillOpen`, only on click |
+| **StatusBarView** | Custom `NSView` on the `NSStatusItem` button that reuses widget storage and caches layout width |
+| **StatsMenuBuilder** | Reuses AppKit menu items and refreshes their values while the menu is open |
 
 ## Project Structure
 

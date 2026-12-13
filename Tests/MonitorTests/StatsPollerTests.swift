@@ -3,6 +3,30 @@ import XCTest
 
 final class StatsPollerTests: XCTestCase {
 
+    func testOnlyEnabledMonitorsDetermineTimerAndValues() {
+        var config = fastConfig
+        config.showCPU = false
+        config.showGPU = false
+        config.showNetwork = false
+        config.memoryInterval = 6
+        let poller = StatsPoller(config: config)
+        XCTAssertEqual(poller.tickInterval, 6)
+        let received = expectation(description: "memory-only sample")
+        poller.onUpdate = { snapshot in
+            XCTAssertGreaterThan(snapshot.memory.totalBytes, 0)
+            XCTAssertEqual(snapshot.gpu, -1)
+            XCTAssertEqual(snapshot.cpu, 0)
+            XCTAssertEqual(snapshot.network.bytesInPerSec, 0)
+            received.fulfill()
+        }
+        poller.start()
+        defer { poller.stop() }
+        waitForExpectations(timeout: 3)
+
+        config.showMemory = false
+        XCTAssertNil(StatsPoller(config: config).tickInterval)
+    }
+
     // Config with minimum intervals so tests don't wait 2s per tick
     private var fastConfig: AppConfig {
         var c = AppConfig()

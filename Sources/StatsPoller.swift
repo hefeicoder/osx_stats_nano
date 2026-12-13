@@ -13,13 +13,13 @@ final class StatsPoller {
     var onUpdate: ((StatsSnapshot) -> Void)?
 
     // Per-monitor intervals in seconds
-    private let cpuInterval: TimeInterval
-    private let memoryInterval: TimeInterval
-    private let gpuInterval: TimeInterval
-    private let networkInterval: TimeInterval
+    private let cpuInterval: TimeInterval?
+    private let memoryInterval: TimeInterval?
+    private let gpuInterval: TimeInterval?
+    private let networkInterval: TimeInterval?
 
-    // Base tick = fastest interval (GCD-style)
-    private let tickInterval: TimeInterval
+    // Only visible metrics drive the timer.
+    let tickInterval: TimeInterval?
 
     // Elapsed time tracking per monitor
     private var cpuElapsed: TimeInterval = 0
@@ -32,30 +32,34 @@ final class StatsPoller {
     private var lastMemory: MemoryStats = MemoryStats(totalBytes: 0, usedBytes: 0)
     private var lastGPU: Double = -1
     private var lastNetwork: NetworkThroughput = NetworkThroughput(bytesInPerSec: 0, bytesOutPerSec: 0)
-    private var previous: StatsSnapshot = .empty
+    private var previous: StatsSnapshot?
 
     init(config: AppConfig = AppConfig()) {
-        self.cpuInterval = config.cpuInterval
-        self.memoryInterval = config.memoryInterval
-        self.gpuInterval = config.gpuInterval
-        self.networkInterval = config.networkInterval
-        self.tickInterval = min(cpuInterval, memoryInterval, gpuInterval, networkInterval)
+        cpuInterval = config.showCPU ? config.cpuInterval : nil
+        memoryInterval = config.showMemory ? config.memoryInterval : nil
+        gpuInterval = config.showGPU ? config.gpuInterval : nil
+        networkInterval = config.showNetwork ? config.networkInterval : nil
+        tickInterval = [cpuInterval, memoryInterval, gpuInterval, networkInterval].compactMap { $0 }.min()
     }
 
     func start() {
         stop()
-        cpuMonitor.reset()
-        networkMonitor.reset()
-        // Fire immediately on first tick
-        cpuElapsed = cpuInterval
-        memoryElapsed = memoryInterval
-        gpuElapsed = gpuInterval
-        networkElapsed = networkInterval
+        guard let tickInterval else { return }
+        // Cancellation doesn't wait for an in-flight sample. Reset on its serial queue.
+        queue.sync {
+            cpuMonitor.reset()
+            networkMonitor.reset()
+            previous = nil
+            cpuElapsed = cpuInterval ?? 0
+            memoryElapsed = memoryInterval ?? 0
+            gpuElapsed = gpuInterval ?? 0
+            networkElapsed = networkInterval ?? 0
+        }
 
         let t = DispatchSource.makeTimerSource(queue: queue)
         t.schedule(deadline: .now(), repeating: tickInterval)
         t.setEventHandler { [weak self] in
-            self?.poll()
+            self?.poll(tickInterval)
         }
         timer = t
         t.resume()
@@ -66,25 +70,25 @@ final class StatsPoller {
         timer = nil
     }
 
-    private func poll() {
+    private func poll(_ tickInterval: TimeInterval) {
         cpuElapsed += tickInterval
         memoryElapsed += tickInterval
         gpuElapsed += tickInterval
         networkElapsed += tickInterval
 
-        if cpuElapsed >= cpuInterval {
+        if let cpuInterval, cpuElapsed >= cpuInterval {
             lastCPU = cpuMonitor.currentUsage()
             cpuElapsed = 0
         }
-        if memoryElapsed >= memoryInterval {
+        if let memoryInterval, memoryElapsed >= memoryInterval {
             lastMemory = memoryMonitor.currentUsage()
             memoryElapsed = 0
         }
-        if gpuElapsed >= gpuInterval {
+        if let gpuInterval, gpuElapsed >= gpuInterval {
             lastGPU = gpuMonitor.currentUsage()
             gpuElapsed = 0
         }
-        if networkElapsed >= networkInterval {
+        if let networkInterval, networkElapsed >= networkInterval {
             lastNetwork = networkMonitor.currentThroughput()
             networkElapsed = 0
         }
@@ -93,8 +97,14 @@ final class StatsPoller {
             cpu: lastCPU, memory: lastMemory, gpu: lastGPU, network: lastNetwork
         )
 
+        #if RESOURCE_TEST
+        if lastMemory.totalBytes > 0 {
+            DispatchQueue.main.async { Probe.sampled() }
+        }
+        #endif
+
         // Skip dispatch if nothing changed meaningfully
-        guard snapshot.isDifferent(from: previous) else { return }
+        if let previous, !snapshot.isDifferent(from: previous) { return }
         previous = snapshot
 
         DispatchQueue.main.async { [weak self] in

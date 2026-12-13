@@ -39,7 +39,36 @@ Most menu bar monitors are bloated — SwiftUI, Combine, third-party charting li
 
 ## Install
 
-**Download (recommended):**
+### Homebrew (build from source)
+
+You'll need macOS 13+, [Homebrew](https://brew.sh/), and Swift 5.9 or newer. If you don't have Apple's Command Line Tools, run `xcode-select --install` first.
+
+Quit any running copy of OSX Stats Nano. These commands register this repository as a tap, build the app locally, and launch it in the menu bar.
+
+```bash
+brew tap hefeicoder/nano https://github.com/hefeicoder/osx_stats_nano.git
+brew install hefeicoder/nano/osx-stats-nano
+osx-stats-nano
+```
+
+Run `osx-stats-nano` to start the app again. Homebrew keeps its own copy separate from any version in `/Applications`.
+
+**Upgrade** after quitting the app.
+
+```bash
+brew update
+brew upgrade hefeicoder/nano/osx-stats-nano
+osx-stats-nano
+```
+
+**Uninstall** after quitting the app. Your configuration file is preserved.
+
+```bash
+brew uninstall hefeicoder/nano/osx-stats-nano
+brew untap hefeicoder/nano
+```
+
+### Download a DMG
 
 1. Download `OSXStatsNano-x.x.x.dmg` from [Releases](https://github.com/hefeicoder/osx_stats_nano/releases/latest)
 2. Open the DMG and drag **OSXStatsNano** into Applications
@@ -52,7 +81,7 @@ Most menu bar monitors are bloated — SwiftUI, Combine, third-party charting li
 >
 > On macOS Ventura+, double-clicking shows a "Move to Trash / Done" dialog with no Open option — dismiss it with **Done**, then follow the Privacy & Security steps above.
 
-**Build from source:**
+### Build from a checkout
 
 ```bash
 git clone https://github.com/hefeicoder/osx_stats_nano.git
@@ -60,7 +89,7 @@ cd osx_stats_nano
 ./run.sh
 ```
 
-Requires **macOS 13+** and **Xcode**.
+Requires macOS 13+ and Swift 5.9 or newer.
 
 ## Configuration
 

@@ -32,7 +32,7 @@ PAGES = [
      "How much CPU and RAM does a Mac menu bar monitor use? Compare Nano and Stats on Apple Silicon, "
      "see all five trials and download the raw data."),
     ("install/", "install", "Install", "Install OSX Stats Nano on macOS | Homebrew or DMG",
-     "Install OSX Stats Nano on macOS 13 or later with one Homebrew command or a DMG. Learn how to launch, update, switch taps and uninstall Nano."),
+     "Install OSX Stats Nano on macOS 13 or later with one Homebrew command or a DMG. Learn how to launch, update and uninstall Nano."),
 ]
 
 

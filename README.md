@@ -55,22 +55,6 @@ brew install hefeicoder/tap/osx-stats-nano
 
 Homebrew adds the [distribution tap](https://github.com/hefeicoder/homebrew-tap) automatically and builds Nano locally from this project's tagged source. Run `osx-stats-nano` to launch it. Homebrew keeps its copy separate from any version in `/Applications`.
 
-<details>
-<summary>Already installed from hefeicoder/nano?</summary>
-
-You can keep your installation and run `brew upgrade hefeicoder/nano/osx-stats-nano` after quitting Nano. Both taps follow the same releases.
-
-Homebrew can't install Nano from two taps at once. To switch to the new tap, quit Nano and run these commands.
-
-```bash
-brew uninstall hefeicoder/nano/osx-stats-nano
-brew install hefeicoder/tap/osx-stats-nano
-```
-
-Run `osx-stats-nano` to relaunch with your existing settings. You can then remove the old tap with `brew untap hefeicoder/nano`.
-
-</details>
-
 **Upgrade** after quitting the app.
 
 ```bash

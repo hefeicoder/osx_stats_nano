@@ -81,8 +81,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn("```bash\n" + command + "\n```", readme)
         self.assertIn("<pre><code>" + command + "</code></pre>", install)
         for doc in (readme, install):
-            self.assertNotIn("brew tap hefeicoder/nano", doc)
-            self.assertNotIn("brew install hefeicoder/nano/", doc)
+            self.assertNotIn("hefeicoder/nano", doc)
             self.assertIn("brew upgrade hefeicoder/tap/osx-stats-nano", doc)
             self.assertIn("brew uninstall hefeicoder/tap/osx-stats-nano", doc)
 

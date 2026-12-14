@@ -1,7 +1,9 @@
 import AppKit
 
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private var statusBarController: StatusBarController!
+    // AppKit may retain display replicas even after a status item is removed.
+    // Keep this one item across sleep, wake and display changes.
+    private lazy var statusBarController = StatusBarController(config: config)
     private var poller: StatsPoller!
     private var menu: NSMenu!
     private var menuBuilder: StatsMenuBuilder!
@@ -10,10 +12,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var config = AppConfig()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if !RESOURCE_TEST
         AppConfig.createDefaultIfNeeded()
         config = AppConfig.load()
-
-        statusBarController = StatusBarController(config: config)
+        #endif
 
         menuBuilder = StatsMenuBuilder(config: config)
         menu = NSMenu()
@@ -39,6 +41,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         poller.start()
+        #if RESOURCE_TEST
+        Probe.start(statusBarController)
+        #endif
 
         NSWorkspace.shared.notificationCenter.addObserver(
             self,
@@ -53,10 +58,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func systemDidWake() {
+        #if RESOURCE_TEST
+        Probe.didWake()
+        #endif
         // Restart poller to reset elapsed timers and clear stale monitor state.
         // NSStatusItem is managed by ControlCenter and survives sleep/wake on modern macOS —
         // recreating it caused BSBlockSentinel/FBSWorkspaceScenesClient failures on every wake.
-        poller.stop()
         poller.start()
     }
 

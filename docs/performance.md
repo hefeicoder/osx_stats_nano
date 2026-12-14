@@ -1,0 +1,110 @@
+# Measuring Nano
+
+Use a logged-in Mac with the menu bar visible, the display awake, Python 3.9+ and Swift 5.9+.
+Run from the checkout root. The sampler uses the macOS SDK and Python standard library.
+
+```sh
+python3 tools/perf/measure.py --out .build/perf/base.json
+# Make one change, keep the machine and display setup the same, then repeat.
+python3 tools/perf/measure.py --baseline .build/perf/base.json --out .build/perf/change.json
+```
+
+The runner compiles the app sources with Swift optimization and a test-only probe.
+Each scenario starts a fresh process with built-in defaults. The test bypasses the user's
+config file and closes only the process it launched. A second menu item may appear.
+The test probe counts real polls, draws and item creation. It adds a main queue callback
+per poll. Use attach mode for numbers from uninstrumented releases.
+
+## Workloads
+
+Each run warms up for 10 seconds and then samples once per second for 60 seconds.
+Use `--scenario normal`, `--scenario redraw` or `--scenario wake` to run one.
+For a longer check, use `--duration 3600` with the same warmup.
+
+| Scenario | What happens |
+| --- | --- |
+| normal | The actual monitors run at default intervals. Leave the menu closed. |
+| redraw | A timer also feeds changing snapshots to the real menu bar view at 30 Hz. This tests rendering under load. |
+| wake | Once per second the test posts a wake notification inside its own process. This exercises the poller restart path. It does not put the computer to sleep or reconnect displays. |
+
+All scenarios require live polling, a rendered item and exactly one status item creation.
+The stress tests also check that redraws or wake events continue. An invisible menu bar,
+sleep, an overloaded runner or a vanished process can invalidate the measurement.
+
+## Metrics and decisions
+
+The external sampler reads `proc_pid_rusage` counters. MiB means 1,048,576 bytes.
+The JSON includes per-second samples, summaries, and candidate minus baseline deltas when supplied.
+
+| Metric | Definition |
+| --- | --- |
+| footprint_mib | Median physical footprint charged to the process, including compressed memory |
+| growth_mib | Median of the last quarter minus the first quarter after warmup, in MiB |
+| peak_mib / lifetime_peak_mib | Largest sampled footprint / kernel high-water mark including startup. Only freshly launched Nano uses the latter for gating. |
+| rss_mib | Median resident size. Reported separately because shared mappings and compression affect it. |
+| cpu_percent | User plus system CPU time converted from Mach ticks, divided by elapsed time. 100% means one core. |
+| interrupt_wakeups_s / idle_wakeups_s | Interrupt and package-idle wakeup deltas per second. Neither directly measures battery life. |
+| disk_write_kib_s | Kernel-accounted disk bytes written per second divided by 1024 |
+
+[Budgets](../tools/perf/budgets.json) specify absolute ceilings and allowed increases in
+the same units. CPU increases use percentage points. Both limits must pass. RSS,
+sampled peak and package-idle wakeups are diagnostic. Small increases within the
+tolerances are possible. The initial limits are engineering guardrails based on one
+Mac and need calibration across runners.
+
+For an optimization loop, keep the original baseline fixed. Match the OS, chip,
+scenario, durations, number of displays and background workload. Alternate run order
+and repeat at least three times before claiming a small win. Read stdout as JSON or
+save the full report with `--out`. Exit 0 means pass, 1 means a budget violation, and
+2 means an invalid run. Check the tests and visual output before accepting any change.
+
+GitHub Actions reports two independent checks on each PR.
+
+- **Nano functional tests** runs Swift unit and AppKit integration tests, builds
+  the release without the probe, and tests the Python sampler. Coverage includes
+  mixed polling deadlines, hidden metrics, menu updates from a temporary config
+  and offscreen rendering in light and dark appearances.
+- **Nano resource budgets** measures the app in 30-second windows. The wake
+  counter tracks notifications handled by the app delegate.
+
+Once the base branch includes the probe, the resource check builds both versions
+on the same runner. The first
+PR only checks absolute budgets. A maintainer should record the reason and measured
+cost on the PR before applying the `performance-tradeoff` label. The label allows
+a change in budgets and exempts the PR from relative checks. Absolute limits and
+liveness checks still apply. Remove the label when the proposed tradeoff changes.
+For merge enforcement, require both checks on the target branch.
+
+## Compare installed apps
+
+Use Activity Monitor to identify each process. Replace the example PIDs below,
+including any helper processes in the same group.
+
+```sh
+python3 tools/perf/measure.py --attach Nano=123 --attach Other=456,457 \
+  --duration 300 --label "Versions, enabled widgets, intervals and workload" \
+  --out .build/perf/comparison.json
+```
+
+Attach mode reads both groups during the same window and never starts or stops them.
+Group totals sum the supplied PIDs. Include all relevant helpers and avoid double
+counting shared services. Use comparable versions, uptime, warmup, refresh rates,
+widgets and menu state. Report the settings and raw samples alongside any comparison.
+Costs in WindowServer and other system services are outside the measured process.
+Review labels and PIDs before publishing.
+
+## Investigating long-running memory
+
+On an M1 Max with macOS 26.3, one long-running v1.0.10 process held 309 AppKit
+status item replica views and one Nano view. An isolated experiment removing and
+recreating the item 33 times grew from 3 replica views at 15.3 MiB to 34 at 43.6 MiB.
+Rapid redraws and hide/show cycles each stayed at one replica in separate runs.
+A grouped reference tree showed AppKit notification blocks retaining replica views.
+This reproduces a retention mechanism. It does not establish what caused all 309
+views in the original process.
+
+For a real sleep or display test, run attach mode in separate awake windows before
+and after each change. Record screen count and uptime. Outside timed runs, inspect
+`footprint -p PID` and `heap -s PID` for changes in image storage and replica counts.
+These diagnostic class names can change with macOS. The shipped app uses public
+AppKit APIs, keeps a single status item and never restarts itself to reset memory.

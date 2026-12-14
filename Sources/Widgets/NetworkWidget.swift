@@ -1,61 +1,34 @@
 import AppKit
 
-/// Two-row stacked network widget: colored dot + download on top, upload on bottom.
-/// Fixed width sized for max expected value to prevent shifting.
+/// Two fixed-width rows. Cache the font attributes and invariant measurements
+/// once instead of allocating and measuring the same strings on every update.
 struct NetworkWidget: StatusBarWidget {
-    let downText: String
-    let upText: String
+    private static let text: [NSAttributedString.Key: Any] = [
+        .font: NSFont.monospacedSystemFont(ofSize: 9, weight: .regular),
+        .foregroundColor: NSColor.labelColor,
+    ]
+    private static let arrows: [NSAttributedString.Key: Any] = [
+        .font: NSFont.monospacedSystemFont(ofSize: 9, weight: .medium),
+        .foregroundColor: NSColor.labelColor,
+    ]
+    private static let rowHeight = ceil(("X" as NSString).size(withAttributes: text).height)
+    private static let width = ceil(("↓" as NSString).size(withAttributes: arrows).width) + 3
+        + ceil(("1023 KB/s" as NSString).size(withAttributes: text).width)
 
-    private let font = NSFont.monospacedSystemFont(ofSize: 9, weight: .regular)
-    private let arrowFont = NSFont.monospacedSystemFont(ofSize: 9, weight: .medium)
-    private let dotSize: CGFloat = 5
-    private let dotGap: CGFloat = 3
-    private let rowGap: CGFloat = 1
-    private let fixedWidth: CGFloat
+    let down: String
+    let up: String
 
-    private static let maxTemplate = "1023 KB/s"
-
-    init(down: String, up: String) {
-        self.downText = down
-        self.upText = up
-        let attrs: [NSAttributedString.Key: Any] = [.font: font]
-        let arrowAttrsInit: [NSAttributedString.Key: Any] = [.font: arrowFont]
-        let arrowWidth = ceil(("↓" as NSString).size(withAttributes: arrowAttrsInit).width)
-        let textWidth = ceil((Self.maxTemplate as NSString).size(withAttributes: attrs).width)
-        self.fixedWidth = arrowWidth + 3 + textWidth // arrow + gap + text
-    }
-
-    func widthForHeight(_ height: CGFloat) -> CGFloat { fixedWidth }
+    func widthForHeight(_ height: CGFloat) -> CGFloat { Self.width }
 
     func draw(at origin: NSPoint, height: CGFloat) {
-        guard NSGraphicsContext.current?.cgContext != nil else { return }
+        let top = origin.y + (height + 1) / 2
+        drawRow("↓", value: down as NSString, x: origin.x, y: top)
+        drawRow("↑", value: up as NSString, x: origin.x, y: top - Self.rowHeight - 1)
+    }
 
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: NSColor.labelColor,
-        ]
-        let textHeight = ceil(("X" as NSString).size(withAttributes: attrs).height)
-        let totalHeight = textHeight * 2 + rowGap
-        let topY = origin.y + (height + totalHeight) / 2 - textHeight   // top row baseline
-        let botY = topY - textHeight - rowGap                             // bottom row baseline
-
-        let arrowAttrs: [NSAttributedString.Key: Any] = [
-            .font: arrowFont,
-            .foregroundColor: NSColor.labelColor,
-        ]
-        let arrowWidth = ceil(("↓" as NSString).size(withAttributes: arrowAttrs).width)
-        let textX = origin.x + arrowWidth + dotGap
-
-        // Down row
-        let downWidth = ceil((downText as NSString).size(withAttributes: attrs).width)
-        ("↓" as NSString).draw(at: NSPoint(x: origin.x, y: topY), withAttributes: arrowAttrs)
-        (downText as NSString).draw(at: NSPoint(x: textX + (fixedWidth - arrowWidth - dotGap - downWidth), y: topY),
-                                    withAttributes: attrs)
-
-        // Up row
-        let upWidth = ceil((upText as NSString).size(withAttributes: attrs).width)
-        ("↑" as NSString).draw(at: NSPoint(x: origin.x, y: botY), withAttributes: arrowAttrs)
-        (upText as NSString).draw(at: NSPoint(x: textX + (fixedWidth - arrowWidth - dotGap - upWidth), y: botY),
-                                   withAttributes: attrs)
+    private func drawRow(_ arrow: NSString, value: NSString, x: CGFloat, y: CGFloat) {
+        let width = ceil(value.size(withAttributes: Self.text).width)
+        arrow.draw(at: NSPoint(x: x, y: y), withAttributes: Self.arrows)
+        value.draw(at: NSPoint(x: x + Self.width - width, y: y), withAttributes: Self.text)
     }
 }

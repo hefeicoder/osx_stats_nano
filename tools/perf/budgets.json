@@ -1,0 +1,20 @@
+{
+  "common": {
+    "footprint_mib": {"max": 24, "delta": 2},
+    "lifetime_peak_mib": {"max": 32, "delta": 4},
+    "growth_mib": {"max": 3, "delta": 1.5},
+    "disk_write_kib_s": {"max": 12, "delta": 6}
+  },
+  "normal": {
+    "cpu_percent": {"max": 1.0, "delta": 0.15},
+    "interrupt_wakeups_s": {"max": 8, "delta": 3}
+  },
+  "redraw": {
+    "cpu_percent": {"max": 35, "delta": 4},
+    "interrupt_wakeups_s": {"max": 160, "delta": 40}
+  },
+  "wake": {
+    "cpu_percent": {"max": 1.5, "delta": 0.4},
+    "interrupt_wakeups_s": {"max": 24, "delta": 8}
+  }
+}

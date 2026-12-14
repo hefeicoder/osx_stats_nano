@@ -1,0 +1,72 @@
+name: Nano CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  functional:
+    name: Nano functional tests
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run Swift unit and AppKit integration tests
+        run: swift test
+      - name: Verify the shipping build without instrumentation
+        run: swift build -c release
+      - name: Test the sampler and regression rules
+        run: python3 -B -m unittest discover -s tools/perf
+
+  resources:
+    name: Nano resource budgets
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Measure base and candidate on this Mac
+        env:
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'performance-tradeoff') }}
+        run: |
+          mkdir -p results
+          options=(--duration 30 --warmup 10)
+          baseline=()
+          if [[ -f base/tools/perf/budgets.json ]]; then
+            if ! cmp -s base/tools/perf/budgets.json tools/perf/budgets.json && [[ "$APPROVED" != true ]]; then
+              echo "::error::Changing budgets requires explicit performance-tradeoff approval."
+              exit 1
+            fi
+            # A valid base report may exceed an absolute ceiling. Sampling errors still fail.
+            python3 tools/perf/measure.py "${options[@]}" --source base --label base --out results/base.json ||
+              test -s results/base.json
+            if [[ "$APPROVED" == true ]]; then
+              echo "::notice::Approved performance tradeoff. Absolute budgets and liveness still apply."
+            else
+              baseline=(--baseline results/base.json)
+            fi
+          fi
+          python3 tools/perf/measure.py "${options[@]}" "${baseline[@]}" --label "$GITHUB_SHA" --out results/candidate.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: nano-resource-samples
+          path: results/*.json
+          if-no-files-found: warn

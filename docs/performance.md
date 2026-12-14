@@ -2,6 +2,12 @@
 
 ## Release benchmark
 
+See [Nano 1.0.12 vs. Stats 3.1.4](benchmarks/nano-vs-stats.md) for the current
+default-settings comparison, its [one-second samples](benchmarks/nano-v1.0.12-stats-v3.1.4.csv)
+and the steps to reproduce it.
+
+### Earlier Nano baseline
+
 On an Apple M1 Max running macOS 26.3, Nano averaged **0.43% of one CPU core**
 and had a **13.3 MiB median physical footprint**. This was a fresh, optimized
 build of [#13](https://github.com/hefeicoder/osx_stats_nano/pull/13) without the

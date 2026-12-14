@@ -10,7 +10,6 @@ final class StatsPollerTests: XCTestCase {
         config.showNetwork = false
         config.memoryInterval = 6
         let poller = StatsPoller(config: config)
-        XCTAssertEqual(poller.tickInterval, 6)
         let received = expectation(description: "memory-only sample")
         poller.onUpdate = { snapshot in
             XCTAssertGreaterThan(snapshot.memory.totalBytes, 0)
@@ -24,7 +23,43 @@ final class StatsPollerTests: XCTestCase {
         waitForExpectations(timeout: 3)
 
         config.showMemory = false
-        XCTAssertNil(StatsPoller(config: config).tickInterval)
+        XCTAssertEqual(PollSchedule(config: config, start: .now()).next, .distantFuture)
+    }
+
+    func testHiddenFastChannelDoesNotRoundUpVisibleIntervals() {
+        var config = AppConfig()
+        config.showCPU = false
+        config.cpuInterval = 1
+        config.showNetwork = false
+        config.memoryInterval = 2
+        config.gpuInterval = 3
+        let start = DispatchTime.now()
+        var schedule = PollSchedule(config: config, start: start)
+        var memory: [Int] = []
+        var gpu: [Int] = []
+        for second in [0, 2, 3, 4, 6, 8, 9, 10, 12] {
+            let now = start + .seconds(second)
+            XCTAssertEqual(schedule.next, now)
+            XCTAssertFalse(schedule.cpu.takeIfDue(at: now))
+            XCTAssertFalse(schedule.network.takeIfDue(at: now))
+            if schedule.memory.takeIfDue(at: now) { memory.append(second) }
+            if schedule.gpu.takeIfDue(at: now) { gpu.append(second) }
+        }
+        XCTAssertEqual(memory, [0, 2, 4, 6, 8, 10, 12])
+        XCTAssertEqual(gpu, [0, 3, 6, 9, 12])
+    }
+
+    func testFractionalDeadlineSurvivesJitterAndSkipsMissedReads() {
+        let start = DispatchTime.now()
+        var channel = PollSchedule.Channel(0.5, enabled: true, start: start)
+        XCTAssertTrue(channel.takeIfDue(at: start))
+        XCTAssertFalse(channel.takeIfDue(at: start + .milliseconds(499)))
+        XCTAssertTrue(channel.takeIfDue(at: start + .milliseconds(510)))
+        XCTAssertEqual(channel.next, start + .seconds(1))
+        let delayed = start + .seconds(30)
+        XCTAssertTrue(channel.takeIfDue(at: delayed))
+        XCTAssertFalse(channel.takeIfDue(at: delayed))
+        XCTAssertEqual(channel.next, delayed + .milliseconds(500))
     }
 
     // Config with minimum intervals so tests don't wait 2s per tick
@@ -78,12 +113,11 @@ final class StatsPollerTests: XCTestCase {
 
         poller.stop()
 
-        var firedAfterStop = false
-        poller.onUpdate = { _ in firedAfterStop = true }
-
-        // Wait two tick intervals — no update should arrive
-        Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertFalse(firedAfterStop)
+        // Pump the main run loop so incorrectly queued callbacks can actually fire.
+        let unexpected = expectation(description: "update after stop")
+        unexpected.isInverted = true
+        poller.onUpdate = { _ in unexpected.fulfill() }
+        waitForExpectations(timeout: 1.5)
     }
 
     func testStopBeforeStartDoesNotCrash() {

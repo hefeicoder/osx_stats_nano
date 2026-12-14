@@ -58,6 +58,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func systemDidWake() {
+        #if RESOURCE_TEST
+        Probe.didWake()
+        #endif
         // Restart poller to reset elapsed timers and clear stale monitor state.
         // NSStatusItem is managed by ControlCenter and survives sleep/wake on modern macOS —
         // recreating it caused BSBlockSentinel/FBSWorkspaceScenesClient failures on every wake.

@@ -1,0 +1,85 @@
+import AppKit
+import XCTest
+@testable import OSXStatsNano
+
+@MainActor
+final class MenuIntegrationTests: XCTestCase {
+    private func sample(gpu: Double = 65, down: UInt64 = 1024) -> StatsSnapshot {
+        StatsSnapshot(cpu: 25, memory: MemoryStats(totalBytes: 8 << 30, usedBytes: 4 << 30),
+                      gpu: gpu, network: NetworkThroughput(bytesInPerSec: down, bytesOutPerSec: 4096))
+    }
+
+    func testConfigControlsLiveMenuAndPreservesItems() throws {
+        _ = NSApplication.shared
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try """
+        show_cpu: false
+        show_memory: false
+        gpu_interval: 3 # refresh period
+        network_icon: wifi
+        """.write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let config = AppConfig.load(from: url)
+        XCTAssertEqual(config.gpuInterval, 3)
+        XCTAssertEqual(config.networkIcon, "wifi")
+        let builder = StatsMenuBuilder(config: config)
+        let menu = NSMenu()
+        builder.buildMenu(menu)
+        let rows = menu.items.filter { !$0.isSeparatorItem }
+        XCTAssertEqual(rows.count, 4) // Header, GPU and two network rows
+        guard rows.count == 4 else { return }
+        builder.update(snapshot: sample(gpu: -1))
+        XCTAssertTrue(rows[1].attributedTitle?.string.contains("N/A") == true)
+        XCTAssertTrue(rows[2].attributedTitle?.string.contains("1 KB/s") == true)
+        builder.update(snapshot: sample(down: 2 << 20))
+        XCTAssertTrue(rows[1].attributedTitle?.string.contains("65.0%") == true)
+        XCTAssertTrue(rows[2].attributedTitle?.string.contains("2.0 MB/s") == true)
+        XCTAssertTrue(rows[3].attributedTitle?.string.contains("4 KB/s") == true)
+        XCTAssertEqual(menu.items.filter { !$0.isSeparatorItem }, rows)
+    }
+
+    func testWidgetsRedrawAndRestoreWidthAcrossGPUChanges() throws {
+        _ = NSApplication.shared
+        for style in ["circle", "bar", "vbar"] {
+            var config = AppConfig()
+            config.cpuStyle = style
+            config.memoryStyle = style
+            config.gpuStyle = style
+            let view = StatusBarView(config: config)
+            for name in [NSAppearance.Name.aqua, .darkAqua] {
+                let appearance = try XCTUnwrap(NSAppearance(named: name))
+                view.appearance = appearance
+                appearance.performAsCurrentDrawingAppearance {
+                    let original = render(view, sample())
+                    let width = view.cachedWidth
+                    XCTAssertGreaterThan(width, 0)
+                    XCTAssertNotEqual(original, render(view, sample(down: 2 << 20)))
+                    XCTAssertEqual(view.cachedWidth, width)
+                    _ = render(view, sample(gpu: -1))
+                    XCTAssertLessThan(view.cachedWidth, width)
+                    XCTAssertEqual(original, render(view, sample()))
+                    XCTAssertEqual(view.cachedWidth, width)
+                }
+            }
+        }
+    }
+
+    // Compare pixels within this run, avoiding OS-specific font or symbol fixtures.
+    private func render(_ view: StatusBarView, _ snapshot: StatsSnapshot) -> Data {
+        view.snapshot = snapshot
+        view.rebuildWidgets()
+        view.frame = NSRect(x: 0, y: 0, width: view.cachedWidth, height: 22)
+        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 560, pixelsHigh: 44,
+                                      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                      isPlanar: false, colorSpaceName: .deviceRGB,
+                                      bytesPerRow: 0, bitsPerPixel: 0)!
+        bitmap.size = NSSize(width: 280, height: 22)
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        NSColor.clear.setFill()
+        NSRect(origin: .zero, size: bitmap.size).fill(using: .copy)
+        view.draw(view.bounds)
+        return Data(bytes: bitmap.bitmapData!, count: bitmap.bytesPerRow * bitmap.pixelsHigh)
+    }
+}

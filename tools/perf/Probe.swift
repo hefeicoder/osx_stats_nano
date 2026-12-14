@@ -8,6 +8,7 @@ enum Probe {
     private static var wakes = 0
 
     static func drew() { draws += 1 }
+    static func didWake() { wakes += 1 }
 
     static func sampled() {
         ticks += 1
@@ -18,7 +19,6 @@ enum Probe {
     static func start(_ controller: StatusBarController) {
         if CommandLine.arguments.contains("--wake") {
             Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-                wakes += 1
                 NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: nil)
             }
         }

@@ -47,10 +47,10 @@ struct AppConfig {
     static let configPath = configDir.appendingPathComponent("config.yaml")
 
     /// Load config from disk, falling back to defaults for missing keys.
-    static func load() -> AppConfig {
+    static func load(from url: URL = configPath) -> AppConfig {
         var config = AppConfig()
 
-        guard let data = try? Data(contentsOf: configPath),
+        guard let data = try? Data(contentsOf: url),
               let text = String(data: data, encoding: .utf8) else {
             return config
         }

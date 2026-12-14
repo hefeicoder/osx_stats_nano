@@ -58,13 +58,22 @@ and repeat at least three times before claiming a small win. Read stdout as JSON
 save the full report with `--out`. Exit 0 means pass, 1 means a budget violation, and
 2 means an invalid run. Check the tests and visual output before accepting any change.
 
-The GitHub Actions job runs the tests and uses 30-second windows. Once the base
-branch includes the probe, it also builds that branch on the same runner. The first
+GitHub Actions reports two independent checks on each PR.
+
+- **Nano functional tests** runs Swift unit and AppKit integration tests, builds
+  the release without the probe, and tests the Python sampler. Coverage includes
+  mixed polling deadlines, hidden metrics, menu updates from a temporary config
+  and offscreen rendering in light and dark appearances.
+- **Nano resource budgets** measures the app in 30-second windows. The wake
+  counter tracks notifications handled by the app delegate.
+
+Once the base branch includes the probe, the resource check builds both versions
+on the same runner. The first
 PR only checks absolute budgets. A maintainer should record the reason and measured
 cost on the PR before applying the `performance-tradeoff` label. The label allows
 a change in budgets and exempts the PR from relative checks. Absolute limits and
 liveness checks still apply. Remove the label when the proposed tradeoff changes.
-For enforcement, make **Nano resource budgets** a required check on the target branch.
+For merge enforcement, require both checks on the target branch.
 
 ## Compare installed apps
 

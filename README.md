@@ -9,7 +9,7 @@ An ultra-lightweight macOS menu bar system monitor for CPU, RAM, GPU and network
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 [![Download](https://img.shields.io/github/v/release/hefeicoder/osx_stats_nano?label=download&color=blue)](https://github.com/hefeicoder/osx_stats_nano/releases/latest)
 
-[Website](https://hefeicoder.github.io/osx_stats_nano/) · [Install](#install) · [Nano vs. Stats](https://hefeicoder.github.io/osx_stats_nano/compare/stats/)
+[Website](https://hefeicoder.github.io/osx_stats_nano/) · [Install](#install) · [Layouts](#menu-bar-layouts) · [Nano vs. Stats](https://hefeicoder.github.io/osx_stats_nano/compare/stats/)
 
 ## How lightweight is Nano?
 
@@ -19,16 +19,20 @@ Nano 1.0.12 used **0.41% of one CPU core** and **13.7 MiB** of memory (medians o
 
 [Benchmark methodology](docs/benchmarks/nano-vs-stats.md) · [Raw results](docs/benchmarks/nano-v1.0.12-stats-v3.1.4.csv)
 
-## What it does
+## Menu bar layouts
 
-<img src="docs/screenshots/preview.png" alt="Nano menu bar with CPU, memory, GPU and transfer rates" width="37%">
+The default **Compact rings** layout shows CPU, memory, GPU and network speeds in **44% less menu bar space** than Classic (106 vs. 189 points with all metrics available).
 
-- **CPU** — ring gauge (green)
-- **Memory** — ring gauge (orange)
-- **GPU** — ring gauge (purple, hidden if unavailable)
-- **Network** — ↓/↑ throughput text
+<img src="docs/screenshots/layouts.png" width="408" alt="Menu bar layouts at the same scale. Compact rings 106 pt, Mini bars 74 pt, One icon 24 pt and Classic 189 pt.">
 
-Click the menu bar item for a detailed breakdown with core counts and live-updating values.
+Click Nano in the menu bar and choose **Layout** to switch instantly. Nano remembers your choice when you relaunch it. The picker requires a build newer than v1.0.13.
+
+- **Compact rings** — C for CPU, M for memory and G for GPU.
+- **Mini bars** — three narrow bars in the same order, with network speeds alongside.
+- **One icon** — three bars with network speeds in the dropdown.
+- **Classic** — an icon beside each gauge and full network units.
+
+In Compact rings and Mini bars, ↓ 17KB means a download speed of 17 KB/s. The up arrow shows uploads. Click Nano in any layout for live percentages, core counts, memory usage in GB and both network speeds. The GPU gauge appears when GPU usage is available.
 
 ## Feedback
 
@@ -63,7 +67,7 @@ brew upgrade hefeicoder/tap/osx-stats-nano
 osx-stats-nano
 ```
 
-**Uninstall** after quitting the app. Your configuration file is preserved.
+**Uninstall** after quitting the app. Your settings are preserved.
 
 ```bash
 brew uninstall hefeicoder/tap/osx-stats-nano
@@ -94,65 +98,6 @@ cd osx_stats_nano
 
 Requires macOS 13+ and Swift 5.9 or newer.
 
-## Menu bar layouts
-
-Click Nano in the menu bar and choose **Layout**. Changes take effect immediately and Nano remembers your choice when you relaunch it.
-
-<img src="docs/screenshots/layouts.png" width="408" alt="Menu bar widths with all metrics enabled. Compact rings 106 pt, Mini bars 74 pt, One icon 24 pt and Classic 189 pt.">
-
-**Compact rings** is the default. C, M and G stand for CPU, memory and GPU. **Mini bars** shows the same readings in the same order. Both layouts abbreviate network speeds, so ↓ 17KB means a download rate of 17 KB/s.
-
-**One icon** moves network speeds into the dropdown. **Classic** uses your individual widget styles. Click Nano in any layout to see the full readings.
-
-## Configuration
-
-You can switch layouts without editing a file. For custom refresh intervals, visibility, colors and icons, edit `~/.config/osx-stats-nano/config.yaml` and restart Nano. Nano creates the file on first launch. Setting a metric’s visibility to false also stops polling it.
-
-```yaml
-# ── Polling intervals (seconds) ─────────────────
-# Minimum: 0.5s (gpu minimum: 1.0s)
-# GPU uses IOKit which is heavier — 6s recommended.
-
-cpu_interval: 2.0      # default: 2.0
-memory_interval: 2.0   # default: 2.0
-gpu_interval: 6.0      # default: 6.0
-network_interval: 2.0  # default: 2.0
-
-# ── Visibility ───────────────────────────────────
-# Options: true | false
-
-show_cpu: true         # default: true
-show_memory: true      # default: true
-show_gpu: true         # default: true
-show_network: true     # default: true
-
-# ── Widget style (Classic layout) ────────────────
-# Options: circle | bar | vbar
-
-cpu_style: circle      # default: circle
-memory_style: circle   # default: circle
-gpu_style: circle      # default: circle
-
-# ── Widget color ─────────────────────────────────
-# Options: green | orange | blue | red | purple | yellow | pink | teal
-
-cpu_color: green       # default: green
-memory_color: orange   # default: orange
-gpu_color: purple      # default: purple
-
-# ── Icons (SF Symbol names) ──────────────────────
-# Browse at: developer.apple.com/sf-symbols
-# cpu:     cpu | cpu.fill | bolt | bolt.fill
-# memory:  memorychip | memorychip.fill
-# gpu:     display | display.fill | rectangle.3.group
-# network: network | wifi | antenna.radiowaves.left.and.right
-
-cpu_icon: cpu
-memory_icon: memorychip
-gpu_icon: display
-network_icon: network
-```
-
 ## Architecture
 
 ```
@@ -173,7 +118,8 @@ Monitors (system calls)  →  StatsPoller (background timer)  →  StatsSnapshot
 Sources/
 ├── main.swift                    # Entry point
 ├── AppDelegate.swift             # Lifecycle, wires poller → display
-├── AppConfig.swift               # YAML config loader (no dependencies)
+├── AppConfig.swift               # Monitoring preferences
+├── MenuBarLayout.swift           # Layout choices and saved selection
 ├── StatsPoller.swift             # Background polling with per-monitor intervals
 ├── StatsSnapshot.swift           # Immutable cache with change detection
 ├── StatusBarController.swift     # NSStatusItem + custom NSView

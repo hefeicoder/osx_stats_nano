@@ -58,7 +58,7 @@ strong { color: var(--ink); font-weight: 630; }
 /* A sample menu, scaled to its container and usable without JavaScript. */
 .desktop {
   container-type: inline-size; position: relative; isolation: isolate; overflow: hidden;
-  border-radius: 24px; aspect-ratio: 1.33; background:
+  border-radius: 24px; aspect-ratio: 1.28; min-height: 304px; background:
     radial-gradient(110% 125% at 2% 116%, #ffc5a6 5%, #ff8798 24%, transparent 58%),
     radial-gradient(109% 127% at 102% 105%, #6c39ac, #8952e8 33%, transparent 77%),
     linear-gradient(147deg, #4050aa, #477ef2 34%, #91d8ff 62%, #6869f8);
@@ -79,10 +79,10 @@ strong { color: var(--ink); font-weight: 630; }
   box-shadow: 0 -5px 33px #3009724a;
 }
 .symbols { position: absolute; width: 0; height: 0; }
-.desktop details { font-size: 14px; color: #151e2b; font-size: 3.04cqw; line-height: 1.2; }
+.desktop details { color: #151e2b; font-size: max(12px, 3.04cqw); line-height: 1.2; }
 .desktop summary {
   list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
-  gap: .7cqw; background: #11234f63; color: white; height: 8.8cqw;
+  background: #11234f70; color: white; height: max(38px, 9cqw);
 }
 .desktop summary::-webkit-details-marker { display: none; }
 .desktop summary:hover { background: #12244f83; }
@@ -91,28 +91,64 @@ strong { color: var(--ink); font-weight: 630; }
   fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
   stroke-linejoin: round; width: 1.14em; height: 1.14em;
 }
-.rates { font: 500 2.25cqw/1.12 ui-monospace, Menlo, monospace; margin-right: 1.45cqw; }
+/* One em in the preview stands for ten AppKit points in each layout. */
+.sample {
+  display: flex; align-items: center; gap: .4em; font-size: max(12px, 3.4cqw);
+  background: #ffffff20; padding: .24em .8em; border-radius: 2em;
+}
+.rates { width: 3.8em; margin-right: .2em; }
+.rates > span { display: flex; justify-content: space-between; font: 500 .9em/1.12 ui-monospace, Menlo, monospace; }
+.rates .unit, .sample svg { display: none; }
 .dial {
-  width: 4.7cqw; height: 4.7cqw; margin-right: 1.6cqw; border-radius: 50%;
+  position: relative; display: grid; place-items: center; width: 1.8em; height: 1.8em;
+}
+.dial span { font: 600 .8em/1 -apple-system, BlinkMacSystemFont, sans-serif; }
+.dial::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
   background: conic-gradient(var(--color) var(--fill), #ffffff52 0);
-  -webkit-mask: radial-gradient(closest-side, transparent 66%, black 70%);
-  mask: radial-gradient(closest-side, transparent 66%, black 70%);
+  -webkit-mask: radial-gradient(closest-side, transparent 72%, black 76%);
+  mask: radial-gradient(closest-side, transparent 72%, black 76%);
 }
 .dial.cpu { --fill: 13.1%; --color: #51fa8c; }
 .dial.mem { --fill: 47%; --color: #ffb136; }
 .dial.gpu { --fill: 13%; --color: #eaaaFF; }
+.desktop:has(option:checked:not([value="compact"])) .dial span { display: none; }
+.desktop:has(:is([value="mini"], [value="icon"]):checked) .sample { gap: .3em; }
+.desktop:has(:is([value="mini"], [value="icon"]):checked) .dial {
+  width: .8em; border-radius: .2em;
+  background: linear-gradient(to top, var(--color) var(--fill), #ffffff52 0);
+}
+.desktop:has(:is([value="mini"], [value="icon"]):checked) .dial::before { display: none; }
+.desktop:has([value="mini"]:checked) .rates { margin-right: .3em; }
+.desktop:has([value="icon"]:checked) .rates { display: none; }
+.desktop:has([value="icon"]:checked) .dial { width: .6em; }
+.desktop:has([value="classic"]:checked) .sample { gap: .8em; }
+.desktop:has([value="classic"]:checked) .rates { width: 6em; margin: 0; }
+.desktop:has([value="classic"]:checked) .unit { display: inline; }
+.desktop:has([value="classic"]:checked) .sample svg {
+  display: block; width: 1.4em; height: 1.4em; margin-right: -.5em;
+}
 .panel {
-  width: 69%; margin: 1.2cqw auto; padding: 2.5cqw 3.2cqw; border-radius: 3.6cqw;
+  width: min(94%, max(270px, 69%)); margin: 1.2cqw auto; padding: 2.5cqw 3.2cqw; border-radius: 3.6cqw;
   background: linear-gradient(125deg, #eef6ff, #f3efff);
   border: 1px solid #ffffffa8; box-shadow: 0 2cqw 6cqw #1c115e49, 0 1px 3px #0d266644;
   letter-spacing: -.01em;
 }
 .panel div { display: flex; gap: 1.8cqw; align-items: center; line-height: 1.85; font-weight: 500; }
-.panel div span { margin-left: 1.4cqw; font: 500 2.94cqw/1.4 ui-monospace, Menlo, monospace; }
+.panel div span { margin-left: 1.4cqw; font: 500 .96em/1.4 ui-monospace, Menlo, monospace; }
 .panel small { color: #525e74; margin-left: .45em; }
-.panel div small { margin-left: auto; }
 .panel hr { border: 0; height: 1px; background: #17253a25; margin-block: 1.4cqw; }
-figcaption { position: absolute; bottom: 3.3cqw; color: #211d46; text-align: center; width: 100%; font-size: max(11px, 2.52cqw); font-weight: 550; }
+.panel label { display: flex; justify-content: space-between; align-items: center; font-weight: 550; }
+.panel select {
+  font: inherit; font-size: .94em; color: #064ea9; cursor: pointer;
+  padding: .42em .45em; background: #fff; border: 1px solid #b6c8e6; border-radius: .5em;
+}
+.panel select:hover { border-color: var(--link); }
+.desktop figcaption {
+  margin: 2.5cqw auto 0; width: fit-content; color: white; background: #171139ac;
+  padding: .32em .9em; border-radius: 2em; font-size: max(12px, 2.52cqw); font-weight: 500;
+}
+.desktop details:not([open]) + figcaption { display: none; }
 
 /* Measurements */
 .results, .features, .faq, .article { border-top: 1px solid var(--line); padding-block: 52px; }

@@ -85,6 +85,21 @@ class SiteTests(unittest.TestCase):
             self.assertIn("brew upgrade hefeicoder/tap/osx-stats-nano", doc)
             self.assertIn("brew uninstall hefeicoder/tap/osx-stats-nano", doc)
 
+    def test_layout_preview_and_guide(self):
+        home = self.pages[BASE]
+        guide = self.pages[BASE + "install/"].source
+        readme = (ROOT / "README.md").read_text()
+        layouts = [("Compact rings", 106), ("Mini bars", 74), ("One icon", 24), ("Classic", 189)]
+        self.assertEqual(home.tags.count("option"), len(layouts))
+        self.assertIn("selected>Compact rings · 106 pt</option>", home.source)
+        for name, width in layouts:
+            self.assertIn(f">{name} · {width} pt</option>", home.source)
+            self.assertIn(name, guide)
+            self.assertIn(name, readme)
+        self.assertNotIn("#configuration", guide)
+        self.assertIn("docs/screenshots/layouts.png", readme)
+        self.assertTrue((ROOT / "docs/screenshots/layouts.png").is_file())
+
     def test_published_benchmark(self):
         self.assertEqual((OUT / RAW.name).read_bytes(), RAW.read_bytes())
         home = self.pages[BASE]

@@ -12,7 +12,7 @@
       </a>
     </div>
   </div>
-  <figure class="desktop" aria-label="Interactive example of the Nano menu with sample readings">
+  <figure class="desktop" id="layouts" aria-label="Preview Nano’s four menu bar layouts with sample readings">
     <svg class="symbols" aria-hidden="true">
       <symbol id="cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3"/></symbol>
       <symbol id="memory" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M6 18v2m4-2v2m4-2v2m4-2v2M6 9v5m4-5v5m4-5v5m4-5v5"/></symbol>
@@ -21,13 +21,18 @@
     </svg>
     <details open>
       <summary aria-label="Toggle the sample menu">
-        <span class="rates">↓ 134 KB/s<br>↑ &nbsp;15 KB/s</span>
-        <svg aria-hidden="true"><use href="#cpu"/></svg><i class="dial cpu"></i>
-        <svg aria-hidden="true"><use href="#memory"/></svg><i class="dial mem"></i>
-        <svg aria-hidden="true"><use href="#gpu"/></svg><i class="dial gpu"></i>
+        <span class="sample" aria-hidden="true">
+          <span class="rates">
+            <span>↓<span>134<span class="unit"> </span>KB<span class="unit">/s</span></span></span>
+            <span>↑<span>15<span class="unit"> </span>KB<span class="unit">/s</span></span></span>
+          </span>
+          <svg><use href="#cpu"/></svg><i class="dial cpu"><span>C</span></i>
+          <svg><use href="#memory"/></svg><i class="dial mem"><span>M</span></i>
+          <svg><use href="#gpu"/></svg><i class="dial gpu"><span>G</span></i>
+        </span>
       </summary>
       <div class="panel">
-        <b>OSX Stats Nano</b> <small>v$nano</small>
+        <b>OSX Stats Nano</b> <small>Preview</small>
         <hr>
         <div><svg aria-hidden="true"><use href="#cpu"/></svg>CPU (10) <span>13.1%</span></div>
         <div><svg aria-hidden="true"><use href="#memory"/></svg>Memory <span>30.3 / 64.0 GB (47%)</span></div>
@@ -36,10 +41,17 @@
         <div><svg aria-hidden="true"><use href="#net"/></svg>Down <span>134 KB/s</span></div>
         <div><svg aria-hidden="true"><use href="#net"/></svg>Up <span>15 KB/s</span></div>
         <hr>
-        <div>Quit <small>⌘Q</small></div>
+        <label>Layout
+          <select name="layout">
+            <option value="compact" selected>Compact rings · 106 pt</option>
+            <option value="mini">Mini bars · 74 pt</option>
+            <option value="icon">One icon · 24 pt</option>
+            <option value="classic">Classic · 189 pt</option>
+          </select>
+        </label>
       </div>
     </details>
-    <figcaption>Select the top bar to toggle the sample menu</figcaption>
+    <figcaption>Change the layout to compare widths</figcaption>
   </figure>
 </div>
 
@@ -59,9 +71,9 @@
 
 <section class="features">
   <div>
-    <h2>Choose what you see</h2>
-    <p>Choose rings or bars for CPU, memory and GPU usage. Hide any widget you don’t need and Nano stops checking that metric.</p>
-    <a href="${root}install/#configure">Customize your menu bar →</a>
+    <h2>Make room in your menu bar</h2>
+    <p>The default Compact rings layout shows all four readings in <strong>44% less space</strong> than Classic (106 vs. 189 points). For a tighter fit, choose Mini bars at 74 points or One icon at 24 points.</p>
+    <a href="${root}install/#configure">Choose a menu bar layout →</a>
   </div>
   <div>
     <h2>Built for macOS</h2>
@@ -75,7 +87,11 @@
   <div>
     <details>
       <summary>How do I show CPU and RAM usage in my Mac menu bar?</summary>
-      <p><a href="${root}install/">Install and open Nano</a>. The green ring shows CPU usage and the orange ring shows memory usage. Click the rings for percentages and the amount of RAM in use. To keep just these two rings, <a href="${root}install/#configure">hide the GPU and network widgets</a>.</p>
+      <p><a href="${root}install/">Install and open Nano</a>. In Compact rings, the green C shows CPU usage and the orange M shows memory usage. Click Nano for percentages and the amount of RAM in use. To keep just these two rings, <a href="${root}install/#advanced">hide the GPU and network widgets</a>.</p>
+    </details>
+    <details>
+      <summary>How do I change the menu bar layout?</summary>
+      <p>Click Nano and choose <strong>Layout</strong>. Switch between Compact rings, Mini bars, One icon and Classic without restarting. Nano remembers the layout you pick. <a href="#layouts">Try the four layouts</a>.</p>
     </details>
     <details>
       <summary>How much CPU does Nano use in the background?</summary>
@@ -83,7 +99,7 @@
     </details>
     <details>
       <summary>Can I see upload and download speeds in the menu bar?</summary>
-      <p>Yes. The down arrow (↓) shows downloads and the up arrow (↑) shows uploads. By default, Nano measures how much data your Mac transfers every two seconds. The numbers can fall to zero when your connection is idle.</p>
+      <p>Yes. In Compact rings and Mini bars, ↓ 134KB means a download speed of 134 KB/s. The up arrow (↑) shows uploads. Classic displays the full units. In One icon, click Nano to see both speeds.</p>
     </details>
     <details>
       <summary>Is Nano a free alternative to iStat Menus or Stats?</summary>

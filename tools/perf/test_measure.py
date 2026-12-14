@@ -1,6 +1,9 @@
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from measure import FIELDS, check_redraw, failures, measure, parse_targets, summarize
+from measure import (FIELDS, aggregate, check_redraw, compare, failures, measure,
+                     parse_targets, run_trials, summarize)
 
 
 def row(t, memory):
@@ -27,6 +30,56 @@ class MetricsTests(unittest.TestCase):
         self.assertAlmostEqual(summary["cpu_percent"], 0.1)
         self.assertEqual(summary["interrupt_wakeups_s"], 3)
         self.assertEqual(summary["disk_write_kib_s"], 2)
+
+    def test_cpu_energy_uses_elapsed_seconds_and_rejects_bad_counters(self):
+        def power(values):
+            return summarize([dict(row(t * 2, 10), cpu_energy_nj=v)
+                              for t, v in enumerate(values)])["cpu_power_mw"]
+        self.assertAlmostEqual(power([1_000_000, 6_000_000, 11_000_000]), 2.5)
+        for values in ([0, 0], [None, 34], [9, 9], [10, 2, 11]):
+            self.assertIsNone(power(values))
+
+    def test_missing_energy_on_one_helper_invalidates_group_energy_only(self):
+        def read(pid):
+            return dict(dict.fromkeys(FIELDS, pid), cpu_energy_nj=pid - 1)
+        sample = measure(read, {"app": [1, 2]}, 0)["app"][0]
+        self.assertIsNone(sample["cpu_energy_nj"])
+        self.assertEqual(sample["footprint_mib"], 3)
+
+    def test_attach_rejects_pid_reuse_across_windows(self):
+        starts = {}
+        measure(lambda _: dict.fromkeys(FIELDS, 1), {"app": [7]}, 0, starts=starts)
+        with self.assertRaisesRegex(RuntimeError, "PID 7 changed"):
+            measure(lambda _: dict.fromkeys(FIELDS, 2), {"app": [7]}, 0, starts=starts)
+
+    def test_medians_preserve_samples_and_fail_individual_absolute_breaches(self):
+        trials = [{"metrics": {"cpu_percent": cpu, "cpu_power_mw": power}, "samples": [i]}
+                  for i, (cpu, power) in enumerate([(0.4, 1), (1.2, None), (0.3, 3)])]
+        result = aggregate(trials)
+        self.assertEqual(result["metrics"], {"cpu_percent": 0.4, "cpu_power_mw": None})
+        self.assertEqual(result["trials"][1]["samples"], [1])
+        limits = {"cpu_percent": {"max": 1, "delta": 0.15}}
+        errors = compare(result, {"cpu_percent": 0.2}, limits)
+        self.assertAlmostEqual(result["delta"]["cpu_percent"], 0.2)
+        self.assertNotIn("cpu_power_mw", result["delta"])
+        self.assertEqual(len(errors), 2)
+        self.assertIn("trial 2", errors[1])
+
+    @patch("measure.exercise")
+    def test_paired_trials_alternate_and_retain_both_builds(self, exercise):
+        exercise.side_effect = [{"metrics": {"cpu_percent": x}} for x in (1, 2, 3, 4, 5, 6)]
+        args = SimpleNamespace(trials=3, warmup=10, duration=30)
+        result = run_trials({"reference": "A", "candidate": "B"}, "normal", None, args)
+        self.assertEqual([c.args[0] for c in exercise.call_args_list], list("ABBAAB"))
+        self.assertEqual(result["reference"]["metrics"]["cpu_percent"], 4)
+        self.assertEqual(result["metrics"]["cpu_percent"], 3)
+
+    def test_single_trial_works_with_a_saved_baseline_without_energy(self):
+        trial = {"metrics": {"cpu_percent": 0.3, "cpu_power_mw": 2.2}, "samples": [0]}
+        result = aggregate([trial])
+        self.assertIs(result, trial)
+        self.assertFalse(compare(result, {"cpu_percent": 0.1}, {}))
+        self.assertNotIn("cpu_power_mw", result["delta"])
 
     def test_reset_is_invalid(self):
         with self.assertRaises(ValueError):

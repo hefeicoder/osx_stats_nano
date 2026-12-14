@@ -1,0 +1,71 @@
+<div class="hero">
+  <div>
+    <p class="eyebrow">Free &amp; open source <span>·</span> macOS 13+</p>
+    <h1>An ultra-lightweight Mac menu bar monitor</h1>
+    <p class="lead">Track CPU, memory, GPU and network activity at a glance. Nano used <strong>$cpu_value of one core</strong> and <strong>$mem_value</strong> in our <a href="${root}benchmarks/">M1 Max benchmark</a>.</p>
+    <div class="actions">
+      <a class="button primary" href="${root}install/#homebrew">
+        <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true"><path d="m3 5 5 5-5 5m7 0h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Install with Homebrew
+      </a>
+      <a class="button" href="${root}install/#dmg">Download DMG
+        <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      </a>
+    </div>
+  </div>
+  <figure class="desktop" aria-label="Interactive example of the Nano menu with sample readings">
+    <svg class="symbols" aria-hidden="true">
+      <symbol id="cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3"/></symbol>
+      <symbol id="memory" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M6 18v2m4-2v2m4-2v2m4-2v2M6 9v5m4-5v5m4-5v5m4-5v5"/></symbol>
+      <symbol id="gpu" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/></symbol>
+      <symbol id="net" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 9h18M3 15h18"/></symbol>
+    </svg>
+    <details open>
+      <summary aria-label="Toggle the sample menu">
+        <span class="rates">↓ 134 KB/s<br>↑ &nbsp;15 KB/s</span>
+        <svg aria-hidden="true"><use href="#cpu"/></svg><i class="dial cpu"></i>
+        <svg aria-hidden="true"><use href="#memory"/></svg><i class="dial mem"></i>
+        <svg aria-hidden="true"><use href="#gpu"/></svg><i class="dial gpu"></i>
+      </summary>
+      <div class="panel">
+        <b>OSX Stats Nano</b> <small>v$nano</small>
+        <hr>
+        <div><svg aria-hidden="true"><use href="#cpu"/></svg>CPU (10) <span>13.1%</span></div>
+        <div><svg aria-hidden="true"><use href="#memory"/></svg>Memory <span>30.3 / 64.0 GB (47%)</span></div>
+        <div><svg aria-hidden="true"><use href="#gpu"/></svg>GPU (32) <span>13.0%</span></div>
+        <hr>
+        <div><svg aria-hidden="true"><use href="#net"/></svg>Down <span>134 KB/s</span></div>
+        <div><svg aria-hidden="true"><use href="#net"/></svg>Up <span>15 KB/s</span></div>
+        <hr>
+        <div>Quit <small>⌘Q</small></div>
+      </div>
+    </details>
+    <figcaption>Select the top bar to toggle the sample menu</figcaption>
+  </figure>
+</div>
+
+<section class="results">
+  <div class="heading">
+    <div>
+      <h2>How lightweight is Nano?</h2>
+      <p>Nano $nano vs. Stats $stats on an Apple M1 Max, with each app’s defaults.</p>
+    </div>
+    <a href="${root}compare/stats/">Compare with Stats <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="charts">$charts</div>
+  <p class="note">Medians of five 60-second trials. CPU is a percentage of one core. The apps use different widgets and refresh rates.
+    <a href="${root}benchmarks/">Methodology</a> · <a href="${root}$raw">Raw results (CSV)</a>
+  </p>
+</section>
+
+<section class="features">
+  <div>
+    <h2>Choose what you see</h2>
+    <p>Prefer a CPU and memory monitor? Hide the GPU and network widgets. Nano skips polling for the metrics you turn off.</p>
+    <a href="${root}install/#configure">Customize your menu bar →</a>
+  </div>
+  <div>
+    <h2>Built for macOS</h2>
+    <p>Nano uses Swift and AppKit with no third-party dependencies. It skips redundant redraws and shows the latest readings when your screens wake.</p>
+    <a href="$repo/tree/main/Sources">Explore the source →</a>
+  </div>
+</section>

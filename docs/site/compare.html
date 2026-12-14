@@ -1,0 +1,33 @@
+<div class="intro">
+  <p class="eyebrow">Mac menu bar monitors</p>
+  <h1>OSX Stats Nano vs. Stats</h1>
+  <p class="lead">Looking for an ultra-lightweight alternative to Stats? Nano puts four readings in one menu bar item. Stats offers more modules, including disk and battery monitoring.</p>
+</div>
+
+<section class="results">
+  <h2>How much does each app use?</h2>
+  <p>We ran Nano $nano and Stats $stats side by side on an Apple M1 Max with their default settings and menus closed. Nano used less CPU time, memory and CPU power in all five trials.</p>
+  <div class="charts">$charts</div>
+  <p class="note">Each value is the median of five 60-second runs. CPU is a percentage of one core. The power estimate covers the app’s CPU work only. Battery life depends on the whole system.</p>
+  <a href="${root}benchmarks/">See every trial and the test setup →</a>
+</section>
+
+<section class="article">
+  <h2>What’s different out of the box?</h2>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th scope="col">Default settings</th><th scope="col">Nano $nano</th><th scope="col">Stats $stats</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">CPU and memory</th><td>Two rings</td><td>Two mini widgets</td></tr>
+        <tr><th scope="row">Network</th><td>Upload and download speeds</td><td>Network speed widget</td></tr>
+        <tr><th scope="row">Other readings</th><td>GPU when available</td><td>Disk and battery</td></tr>
+        <tr><th scope="row">Refresh intervals</th><td>2 seconds for CPU, memory and network, 6 seconds for GPU</td><td>1 second for standard readers, 5 seconds for battery usage</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The results reflect what each app does by default. Matching the widgets or changing the refresh intervals could change the outcome.</p>
+  <h2>Which one fits your Mac?</h2>
+  <p>Choose <strong>Nano</strong> if you want the essentials in one glance and prefer to keep background resource use low. You can hide individual widgets or adjust polling in a text file.</p>
+  <p>Consider <a href="https://github.com/exelban/stats">Stats</a> if you also want a menu bar view of disk usage, battery level or hardware sensors.</p>
+  <div class="actions"><a class="button primary" href="${root}install/">Install Nano</a><a href="$repo/blob/main/docs/benchmarks/nano-vs-stats.md">Read the study on GitHub ↗</a></div>
+</section>

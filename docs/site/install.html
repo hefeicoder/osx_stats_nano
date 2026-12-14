@@ -1,0 +1,49 @@
+<div class="intro">
+  <p class="eyebrow">macOS 13 Ventura or later</p>
+  <h1>Install OSX Stats Nano</h1>
+  <p class="lead">Build locally with Homebrew or download the Mac app. Quit any running copy of Nano before installing or switching methods.</p>
+  <div class="actions"><a href="#homebrew">Homebrew ↓</a><a href="#dmg">Disk image ↓</a><a href="#configure">Configuration ↓</a></div>
+</div>
+<div class="article">
+  <section id="homebrew">
+    <h2>Install with Homebrew</h2>
+    <p>You’ll need <a href="https://brew.sh/">Homebrew</a> and Swift 5.9 or newer. If the Xcode Command Line Tools are missing, run <code>xcode-select --install</code> first.</p>
+    <p>Run these commands in Terminal to add the project’s tap, build the app from source and launch it.</p>
+    <pre><code>brew tap hefeicoder/nano https://github.com/hefeicoder/osx_stats_nano.git
+brew install hefeicoder/nano/osx-stats-nano
+osx-stats-nano</code></pre>
+    <p>Look for the gauges in your menu bar. To launch Nano again, run <code>osx-stats-nano</code>. The Homebrew copy lives separately from any copy in Applications.</p>
+    <details><summary>Upgrade or uninstall the Homebrew app</summary>
+      <p>Quit Nano first. To upgrade and relaunch it, run the following commands.</p>
+      <pre><code>brew update
+brew upgrade hefeicoder/nano/osx-stats-nano
+osx-stats-nano</code></pre>
+      <p>To remove the app and tap, run these commands. Your configuration file stays in place.</p>
+      <pre><code>brew uninstall hefeicoder/nano/osx-stats-nano
+brew untap hefeicoder/nano</code></pre>
+    </details>
+  </section>
+  <section id="dmg">
+    <h2>Download the disk image</h2>
+    <p>Choose the <code>.dmg</code> file under Assets in the latest GitHub release. Open the disk image, drag OSXStatsNano into Applications and launch the app.</p>
+    <a class="button primary" href="$repo/releases/latest">Get the latest DMG ↗</a>
+    <p>The app is ad hoc signed and has no Apple notarization. macOS may block the first launch. Review <a href="https://support.apple.com/en-us/102445">Apple’s guidance on opening apps</a> and proceed only if you trust the download.</p>
+  </section>
+  <section id="configure">
+    <h2>Customize the menu bar</h2>
+    <p>On first launch, Nano creates <code>~/.config/osx-stats-nano/config.yaml</code>. Edit it and restart the app to change which metrics appear, how they look and how often they refresh.</p>
+    <p>For a compact CPU and memory monitor, change these two lines.</p>
+    <pre><code>show_gpu: false
+show_network: false</code></pre>
+    <p>By default, Nano refreshes CPU, memory and network readings every two seconds and GPU usage every six seconds. It skips monitors you hide.</p>
+    <a href="$repo#configuration">All configuration options →</a>
+  </section>
+  <section>
+    <h2>Build from source</h2>
+    <p>To try the latest code with Swift 5.9 or newer, build from a local checkout.</p>
+    <pre><code>git clone $repo.git
+cd osx_stats_nano
+./run.sh</code></pre>
+  </section>
+</div>
+<script src="${root}copy.js" defer></script>

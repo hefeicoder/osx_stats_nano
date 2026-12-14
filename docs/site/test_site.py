@@ -8,7 +8,8 @@ from xml.etree import ElementTree
 
 from build import BASE, OUT, RAW, ROOT
 
-HOME_LANGUAGES = {"en": BASE, "zh-CN": BASE + "zh/", "ja": BASE + "ja/"}
+HOME_LANGUAGES = {"en": BASE, "zh-CN": BASE + "zh/", "ja": BASE + "ja/",
+                  "de": BASE + "de/", "fr": BASE + "fr/", "es": BASE + "es/"}
 
 
 class Page(HTMLParser):
@@ -20,6 +21,7 @@ class Page(HTMLParser):
         self.lang = None
         self.alternates = {}
         self.languages = {}
+        self.current_languages = []
         self.meta = {}
         self.tags = []
         self.source = path.read_text()
@@ -37,6 +39,8 @@ class Page(HTMLParser):
             self.alternates[attrs["hreflang"]] = attrs["href"]
         if tag == "a" and "hreflang" in attrs:
             self.languages[attrs["hreflang"]] = attrs["href"]
+            if attrs.get("aria-current") == "page":
+                self.current_languages.append(attrs["hreflang"])
         if tag == "link" and attrs.get("rel") == "canonical":
             self.canonicals.append(attrs["href"])
         if tag == "meta":
@@ -50,8 +54,8 @@ class Page(HTMLParser):
 class SiteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.pages = {BASE + path: Page(OUT / path / "index.html")
-                     for path in ("", "zh/", "ja/", "compare/stats/", "benchmarks/", "install/")}
+        urls = [*HOME_LANGUAGES.values(), BASE + "compare/stats/", BASE + "benchmarks/", BASE + "install/"]
+        cls.pages = {url: Page(OUT / url[len(BASE):] / "index.html") for url in urls}
 
     def test_search_metadata(self):
         sitemap = ElementTree.parse(OUT / "sitemap.xml")
@@ -78,6 +82,7 @@ class SiteTests(unittest.TestCase):
                     self.assertFalse(page.languages)
                     continue
                 self.assertEqual(HOME_LANGUAGES[page.lang], url)
+                self.assertEqual(page.current_languages, [page.lang])
                 self.assertEqual(page.alternates, {**HOME_LANGUAGES, "x-default": BASE})
                 self.assertEqual({code: urljoin(url, href) for code, href in page.languages.items()},
                                  HOME_LANGUAGES)
@@ -88,12 +93,13 @@ class SiteTests(unittest.TestCase):
                 self.assertTrue(page.meta["msvalidate.01"])
 
     def test_translated_content(self):
-        for lang, phrase in (("zh-CN", "超轻量级"), ("ja", "超軽量")):
+        for lang, phrase in (("zh-CN", "超轻量级"), ("ja", "超軽量"), ("de", "Ultraleichter"),
+                             ("fr", "ultraléger"), ("es", "ultraligero")):
             url = HOME_LANGUAGES[lang]
             page = self.pages[url]
             with self.subTest(lang=lang):
                 self.assertIn(phrase, page.source.split("<h1>")[1].split("</h1>")[0])
-                self.assertEqual(page.tags.count("summary"), 7)
+                self.assertEqual(page.source.split('id="faq">')[1].count("<summary>"), 6)
                 links = [urljoin(url, ref) for ref in page.links]
                 for target in ("install/#homebrew", "install/#dmg", "compare/stats/", "benchmarks/", RAW.name):
                     self.assertIn(BASE + target, links)
@@ -153,13 +159,21 @@ class SiteTests(unittest.TestCase):
 
     def test_published_benchmark(self):
         self.assertEqual((OUT / RAW.name).read_bytes(), RAW.read_bytes())
-        for url in HOME_LANGUAGES.values():
+        for lang, url in HOME_LANGUAGES.items():
             home = self.pages[url]
             body = home.source.split("<body>", 1)[1]
-            for claim in ("79%", "60%", "81%", "0.41%", "13.7 MiB", "Nano 1.0.12", "Stats 3.1.4"):
+            localized = lang in ("de", "fr", "es")
+            unit = "Mio" if lang == "fr" else "MiB"
+            cpu = "0,41\u00a0%" if localized else "0.41%"
+            memory = "13,7\u00a0" + unit if localized else "13.7 MiB"
+            for reduction in ("79", "60", "81"):
+                self.assertIn(reduction + ("\u00a0%" if localized else "%"), body)
+            for claim in (cpu, memory, "Nano 1.0.12", "Stats 3.1.4"):
                 self.assertIn(claim, body)
-            for claim in ("0.41%", "13.7 MiB", "M1 Max"):
+            for claim in (cpu, memory, "M1 Max"):
                 self.assertIn(claim, home.meta["description"])
+            self.assertEqual(re.findall(r'style="width:([\d.]+)%"', body),
+                             re.findall(r'style="width:([\d.]+)%"', self.pages[BASE].source))
         self.assertEqual(self.pages[BASE + "benchmarks/"].tags.count("tr"), 7)
 
 

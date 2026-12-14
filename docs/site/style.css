@@ -32,12 +32,25 @@ nav a { display: grid; align-items: center; border-bottom: 2px solid transparent
 .top nav a:hover, .top nav [aria-current] { color: var(--link); text-decoration: none; }
 nav [aria-current] { border-color: var(--link); }
 .github { gap: 7px; }
-.languages {
-  display: flex; gap: 14px; align-items: center; white-space: nowrap;
-  border-left: 1px solid var(--line); padding-left: 24px; font-size: 14px;
+.languages { position: relative; font-size: 14px; white-space: nowrap; }
+.languages summary {
+  display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none;
+  color: var(--muted); font-weight: 550; padding: 10px 5px;
 }
-.languages a { color: var(--muted); padding-block: 5px; }
-.languages [aria-current] { color: var(--link); font-weight: 650; }
+.languages summary::-webkit-details-marker { display: none; }
+.languages summary::after {
+  content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.languages[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.languages div {
+  position: absolute; z-index: 1; right: 0; top: 100%; min-width: 10rem; padding: 5px;
+  border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: 0 8px 24px #141b281a;
+}
+.languages a { display: block; border-radius: 7px; padding: 9px 12px; }
+.languages a:hover, .languages a:focus-visible { background: var(--subtle); text-decoration: none; }
+.languages summary:hover, .languages [aria-current] { color: var(--link); }
+.languages [aria-current]::after { content: "✓"; float: right; }
 .top:has(.languages) { gap: clamp(16px, 2vw, 28px); }
 .hero { display: grid; grid-template-columns: 1.06fr 1fr; gap: 5%; align-items: center; padding-block: clamp(56px, 5vw, 76px); }
 .eyebrow { color: var(--link); font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .092em; margin-bottom: 18px; }
@@ -66,6 +79,7 @@ html:is(:lang(zh), :lang(ja)) p { line-height: 1.7; }
 .hero h1:is(:lang(zh), :lang(ja)) { word-break: keep-all; overflow-wrap: anywhere; }
 .hero h1:lang(ja) { font-size: min(3.85vw, 49px); }
 .hero .lead a { white-space: nowrap; }
+.hero h1:lang(de) { hyphens: auto; }
 
 /* A sample menu, scaled to its container and usable without JavaScript. */
 .desktop {
@@ -176,6 +190,7 @@ html:is(:lang(zh), :lang(ja)) p { line-height: 1.7; }
 .metric:last-child { padding-right: 0; }
 .metric h3 { margin-bottom: 18px; font-size: 18px; font-weight: 560; letter-spacing: -.025em; }
 .metric strong { color: var(--color); font-size: clamp(32px, 3.5vw, 46px); line-height: 1; font-weight: 680; letter-spacing: -.032em; margin-right: 3px; }
+.metric:is(:lang(de), :lang(fr), :lang(es)) strong { display: block; margin-top: 4px; }
 .bar { display: grid; grid-template-columns: 38px 1fr 94px; align-items: center; gap: 12px; font-size: 14px; }
 .bar + .bar { margin-top: 8px; color: var(--muted); --color: #c8d2e0; }
 .bar b { font: 13px/1.5 ui-monospace, Menlo, monospace; text-align: right; }
@@ -235,6 +250,9 @@ tbody tr:last-child > * { border-bottom: 0; }
   #homebrew pre:has(button) code { padding: 0 5rem 0 0; }
   #homebrew pre button { top: 50%; transform: translateY(-50%); }
 }
+@media (min-width: 821px) and (max-width: 1120px) {
+  .hero:is(:lang(fr), :lang(es)) .button svg { display: none; }
+}
 @media (max-width: 1080px) {
   .top:has(.languages) { flex-wrap: wrap; gap: 6px 18px; padding-top: 15px; }
   .top:has(.languages) nav { order: 3; flex-basis: 100%; justify-content: space-between; gap: 7px; }
@@ -272,12 +290,11 @@ tbody tr:last-child > * { border-bottom: 0; }
 @media (max-width: 590px) {
   .top:has(.languages) { gap: 6px 12px; }
   .top:has(.languages) .github { font-size: 0; gap: 0; }
-  .languages { font-size: 13px; gap: 10px; padding: 0; border: 0; }
-  .languages a { padding-block: 8px; }
-  .languages [aria-current] { display: none; }
-  .hero:lang(ja) .button { flex-basis: 100%; }
+  .hero:is(:lang(ja), :lang(de), :lang(fr), :lang(es)) .button { flex-basis: 100%; }
 }
 @media (max-width: 460px) {
+  .languages summary span { display: none; }
+  .hero:is(:lang(de), :lang(fr), :lang(es)) .eyebrow { font-size: clamp(11px, 3.25vw, 12px); letter-spacing: .02em; }
   .brand { font-size: 18px; }
   nav a { font-size: 13px; }
   h1 { font-size: clamp(30px, 9vw, 41px); }
@@ -291,7 +308,6 @@ tbody tr:last-child > * { border-bottom: 0; }
   .top:has(.languages) { column-gap: 8px; }
   .top:has(.languages) .brand { font-size: 16px; gap: 6px; }
   .top:has(.languages) .brand img { width: 26px; height: auto; }
-  .languages { font-size: 12px; gap: 8px; }
   nav a { font-size: 12px; }
   .hero .button { flex-basis: 100%; }
 }

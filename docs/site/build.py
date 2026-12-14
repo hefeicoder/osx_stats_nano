@@ -23,7 +23,7 @@ NANO, STATS = "1.0.12", "3.1.4"  # Measured versions, independent of the latest 
 RAW = SITE.parent / "benchmarks" / f"nano-v{NANO}-stats-v{STATS}.csv"
 
 # Only the homepage has translated versions. All other paths stay in English.
-HOMES = {"en": "", "zh-CN": "zh/", "ja": "ja/"}
+HOMES = {"en": "", "zh-CN": "zh/", "ja": "ja/", "de": "de/", "fr": "fr/", "es": "es/"}
 GUIDES = [
     ("compare/stats/", "compare", "A Lightweight Stats Alternative for Mac | OSX Stats Nano",
      "Looking for a lightweight Stats alternative for Mac? Compare default widgets, refresh rates, CPU use, memory and CPU power with five paired trials on an M1 Max."),
@@ -60,8 +60,7 @@ def measurements():
 
     metrics = [("cpu", "cpu_percent", "%"), ("mem", "footprint_mib", " MiB"),
                ("power", "cpu_power_mw", " mW")]
-    data = {}
-    charts = []
+    results = {}
     for name, key, unit in metrics:
         nano, stats = (statistics.median(trials[a, i][key] for i in numbers) for a in apps)
         if not (math.isfinite(stats) and stats > 0):
@@ -69,20 +68,38 @@ def measurements():
         ratio = 100 * nano / stats
         if not 0 < ratio < 100:
             raise ValueError(f"Review the reduction claim for {key}")
-        data[name] = f"{100 - ratio:.0f}%"
-        data[name + "_value"] = f"{nano:.{1 if name == 'mem' else 2}f}{unit}"
-        bars = "".join(
-            f'<div class="bar"><span>{a}</span><div><i style="width:{width:.3f}%"></i></div>'
-            f'<b>{value:.3f}{unit}</b></div>'
-            for a, width, value in (("Nano", ratio, nano), ("Stats", 100, stats))
-        )
-        charts.append(f'<section class="metric {name}"><h3>$chart_{name}</h3>{bars}</section>')
-    data["charts"] = Template("".join(charts))
-    data["rows"] = "".join(
+        results[name] = (nano, stats, ratio, unit)
+    rows = "".join(
         f'<tr><th scope="row">{i}</th><td>{"Nano" if i % 2 else "Stats"}</td>' +
         "".join(f"<td>{trials[a, i][key]:.3f}</td>" for _, key, _ in metrics for a in apps) + "</tr>"
         for i in numbers
     )
+    return results, rows
+
+
+def format_measurements(results, lang):
+    # Localize visible numbers only. CSS percentages and version strings keep their dots.
+    def display(value, unit, digits):
+        number = f"{value:.{digits}f}"
+        if lang in ("de", "fr", "es"):
+            number = number.replace(".", ",")
+            unit = "\u00a0" + unit.strip()
+        if lang == "fr":
+            unit = unit.replace("MiB", "Mio")
+        return number + unit
+
+    data = {}
+    charts = []
+    for name, (nano, stats, ratio, unit) in results.items():
+        data[name] = display(100 - ratio, "%", 0)
+        data[name + "_value"] = display(nano, unit, 1 if name == "mem" else 2)
+        bars = "".join(
+            f'<div class="bar"><span>{a}</span><div><i style="width:{width:.3f}%"></i></div>'
+            f'<b>{display(value, unit, 3)}</b></div>'
+            for a, width, value in (("Nano", ratio, nano), ("Stats", 100, stats))
+        )
+        charts.append(f'<section class="metric {name}"><h3>$chart_{name}</h3>{bars}</section>')
+    data["charts"] = Template("".join(charts))
     return data
 
 
@@ -135,8 +152,13 @@ def language_links(locales, lang, root):
         name = escape(locales[code]["language"])
         choices.append(f'<a lang="{code}" hreflang="{code}" href="{root}{path}"{current}>{name}</a>')
     label = escape(locales[lang]["language_menu"])
-    picker = (f'\n      <div class="languages" role="group" aria-label="{label}">'
-              + "".join(choices) + "</div>")
+    active = escape(locales[lang]["language"])
+    picker = (f'\n      <details class="languages"><summary aria-label="{label} · {active}">'
+              '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" '
+              'fill="none" stroke="currentColor" stroke-width="1.7">'
+              '<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/>'
+              '<path d="M2 12h20"/></svg>'
+              f'<span>{active}</span></summary><div>{"".join(choices)}</div></details>')
     return alternates, picker
 
 
@@ -146,7 +168,8 @@ def build():
                   SITE.parent / "screenshots/layouts.png", RAW):
         shutil.copyfile(asset, OUT / asset.name)
     layout = Template((SITE / "layout.html").read_text())
-    common = dict(measurements(), repo=REPO, base=BASE, raw=RAW.name, nano=NANO, stats=STATS)
+    results, rows = measurements()
+    common = dict(repo=REPO, base=BASE, raw=RAW.name, nano=NANO, stats=STATS, rows=rows)
     app = {"@context": "https://schema.org", "@type": "SoftwareApplication",
            "name": "OSX Stats Nano", "url": BASE, "image": BASE + "icon.png",
            "operatingSystem": "macOS 13 or later", "applicationCategory": "UtilitiesApplication",
@@ -157,7 +180,8 @@ def build():
     pages.extend((path, source, "en", title, description) for path, source, title, description in GUIDES)
     for path, source, lang, title, description in pages:
         root = "../" * path.count("/") or "./"
-        text = translate(locales[lang], common, root)
+        values = {**common, **format_measurements(results, lang)}
+        text = translate(locales[lang], values, root)
         home = HOMES[lang]
         links = []
         for url, page, *_ in [(home, "index"), *GUIDES]:
@@ -170,7 +194,7 @@ def build():
             structured = f'<script type="application/ld+json">{json.dumps(dict(app, url=BASE + path))}</script>'
         else:
             text.update(title=escape(title), description=escape(description))
-        context = {**common, **text, "root": root, "charts": common["charts"].substitute(text)}
+        context = {**values, **text, "root": root, "charts": values["charts"].substitute(text)}
         body = Template((SITE / f"{source}.html").read_text()).substitute(context)
         html = layout.substitute(context, home=root + home, lang=lang, canonical=BASE + path,
                                  alternates=alternates, languages=languages, structured=structured,

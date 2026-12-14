@@ -1,8 +1,8 @@
 class OsxStatsNano < Formula
   desc "Lightweight CPU, memory, GPU and network monitor for the macOS menu bar"
   homepage "https://github.com/hefeicoder/osx_stats_nano"
-  url "https://github.com/hefeicoder/osx_stats_nano/archive/refs/tags/v1.0.10.tar.gz"
-  sha256 "e3b58c7c6a0377c73330e2b515821b3ae208b13ceb3f68f5db7ff8c5b939e1de"
+  url "https://github.com/hefeicoder/osx_stats_nano/archive/refs/tags/v1.0.11.tar.gz"
+  sha256 "b235077e46e8fce35763863a7caa7327d6ba88c8e3de9196bcc296cf924d1a56"
   license "MIT"
 
   depends_on macos: :ventura

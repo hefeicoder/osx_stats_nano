@@ -1,13 +1,20 @@
 #!/bin/bash
-set -e
+set -euo pipefail
+cd "$(dirname "$0")"
 
 APP_NAME="OSXStatsNano"
 BUNDLE_ID="com.hefeicoder.osx-stats-nano"
-VERSION="1.0.10"
+VERSION=$(cat VERSION)
+if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+    echo "VERSION must contain a version like 1.0.11" >&2
+    exit 1
+fi
 APP_BUNDLE="${APP_NAME}.app"
 DMG_NAME="${APP_NAME}-${VERSION}.dmg"
 BUILD_DIR=".build/release"
-STAGING="/tmp/osx-stats-nano-staging"
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+STAGING="$WORK/staging"
 
 echo "==> Building release binary..."
 swift build -c release
@@ -20,8 +27,8 @@ mkdir -p "${APP_BUNDLE}/Contents/Resources"
 cp "${BUILD_DIR}/${APP_NAME}" "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
 
 echo "==> Generating icon..."
-ICONSET="/tmp/AppIcon.iconset"
-rm -rf "${ICONSET}" && mkdir "${ICONSET}"
+ICONSET="$WORK/AppIcon.iconset"
+mkdir "${ICONSET}"
 sips -z 16 16     icon.png --out "${ICONSET}/icon_16x16.png"     > /dev/null
 sips -z 32 32     icon.png --out "${ICONSET}/icon_16x16@2x.png"  > /dev/null
 sips -z 32 32     icon.png --out "${ICONSET}/icon_32x32.png"     > /dev/null
@@ -31,9 +38,8 @@ sips -z 256 256   icon.png --out "${ICONSET}/icon_128x128@2x.png"> /dev/null
 sips -z 256 256   icon.png --out "${ICONSET}/icon_256x256.png"   > /dev/null
 sips -z 512 512   icon.png --out "${ICONSET}/icon_256x256@2x.png"> /dev/null
 sips -z 512 512   icon.png --out "${ICONSET}/icon_512x512.png"   > /dev/null
-cp icon.png "${ICONSET}/icon_512x512@2x.png"
+sips -z 1024 1024 icon.png --out "${ICONSET}/icon_512x512@2x.png"> /dev/null
 iconutil -c icns "${ICONSET}" -o "${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
-rm -rf "${ICONSET}"
 
 cat > "${APP_BUNDLE}/Contents/Info.plist" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -70,9 +76,10 @@ EOF
 
 echo "==> Ad-hoc signing..."
 codesign --deep --force --sign - "${APP_BUNDLE}"
+codesign --verify --strict "${APP_BUNDLE}"
+test "$(plutil -extract CFBundleShortVersionString raw "${APP_BUNDLE}/Contents/Info.plist")" = "$VERSION"
 
 echo "==> Creating DMG..."
-rm -rf "${STAGING}" "${DMG_NAME}"
 mkdir -p "${STAGING}"
 cp -r "${APP_BUNDLE}" "${STAGING}/"
 ln -s /Applications "${STAGING}/Applications"
@@ -84,7 +91,7 @@ hdiutil create \
     -format UDZO \
     "${DMG_NAME}"
 
-rm -rf "${STAGING}"
+hdiutil verify "$DMG_NAME"
 
 echo ""
 echo "Done! Created:"

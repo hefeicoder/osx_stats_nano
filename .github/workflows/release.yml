@@ -1,0 +1,55 @@
+name: Release Nano
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nano-release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.repository == 'hefeicoder/osx_stats_nano'
+    uses: ./.github/workflows/performance.yml
+
+  release:
+    needs: checks
+    runs-on: macos-26
+    timeout-minutes: 15
+    env:
+      RELEASE_BASE: ${{ github.event.before }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: nano-dmg
+      - name: Tag the tested commit and pin the GitHub source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/release/release.py prepare
+      - name: Install and test the candidate formula in a local tap
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          brew tap hefeicoder/nano "$GITHUB_WORKSPACE"
+          cp Formula/osx-stats-nano.rb "$(brew --repo hefeicoder/nano)/Formula/"
+          if brew help trust >/dev/null 2>&1; then
+            brew trust --formula hefeicoder/nano/osx-stats-nano
+          fi
+          brew install --build-from-source hefeicoder/nano/osx-stats-nano
+          brew test hefeicoder/nano/osx-stats-nano
+      - name: Publish the DMG and update the Homebrew tap on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/release/release.py publish

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.11] - 2026-12-13
+
+- Install and upgrade Nano from the project's Homebrew tap (#12).
+- Skip hidden metrics, preserve independent polling intervals, and reuse menu bar drawing resources (#13).
+- Check menu bar functionality and resource budgets in CI, including simulated wake cycles (#13).
+
 ## [1.0.10] - 2026-04-06
 
 ### Fix: remove unnecessary StatusBarController recreation on wake

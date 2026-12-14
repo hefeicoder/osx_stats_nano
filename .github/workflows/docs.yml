@@ -1,0 +1,62 @@
+name: Documentation
+
+on:
+  pull_request:
+    paths:
+      - 'docs/site/**'
+      - 'docs/benchmarks/**'
+      - 'tools/perf/measure.py'
+      - 'icon.png'
+      - '.github/workflows/docs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/site/**'
+      - 'docs/benchmarks/**'
+      - 'tools/perf/measure.py'
+      - 'icon.png'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and check documentation
+        run: |
+          python3 -B docs/site/build.py
+          python3 -B docs/site/test_site.py
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: docs-preview
+          path: .build/site
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: .build/site
+
+  deploy:
+    needs: build
+    if: github.repository == 'hefeicoder/osx_stats_nano' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish documentation
+        id: deployment
+        uses: actions/deploy-pages@v5

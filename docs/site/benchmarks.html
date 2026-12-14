@@ -1,0 +1,41 @@
+<div class="intro">
+  <p class="eyebrow">Apple Silicon · December 13, 2026</p>
+  <h1>Menu bar monitor benchmarks</h1>
+  <p class="lead">With the menu closed, Nano $nano used $cpu_value of one CPU core, $mem_value of memory and $power_value of CPU power. These are the medians across five paired trials.</p>
+  <div class="actions"><a class="button primary" href="${root}$raw" download>Download raw CSV ↓</a><a href="#reproduce">Reproduce the test →</a></div>
+</div>
+
+<section class="article">
+  <h2>Five paired runs</h2>
+  <p>We started fresh copies of both apps together, alternating launch order. The menus stayed closed and each app kept its default widgets and refresh rates. We included every trial.</p>
+  <div class="tablebox" tabindex="0" role="region" aria-label="Per-trial measurements for both apps">
+    <table class="numbers">
+      <thead>
+        <tr><th rowspan="2" scope="col">Trial</th><th rowspan="2" scope="col">First</th><th colspan="2" scope="colgroup">CPU (%)</th><th colspan="2" scope="colgroup">Memory (MiB)</th><th colspan="2" scope="colgroup">CPU power (mW)</th></tr>
+        <tr><th scope="col">Nano</th><th scope="col">Stats</th><th scope="col">Nano</th><th scope="col">Stats</th><th scope="col">Nano</th><th scope="col">Stats</th></tr>
+      </thead>
+      <tbody>$rows</tbody>
+    </table>
+  </div>
+  <p class="note">Nano $nano and Stats $stats. “First” indicates launch order. You can <a href="${root}compare/stats/">compare default widgets and median results</a>.</p>
+
+  <h2>Test setup</h2>
+  <p>We used a MacBook Pro with a 10-core Apple M1 Max, 64 GiB of unified memory, macOS 26.3 and two active displays (1× and 2×). The Mac ran on AC power.</p>
+  <p>After at least 15 seconds of warmup, we sampled both main processes every second for 60 seconds. Each trial includes 61 observations per app, counting both endpoints. The CSV contains all 610 samples.</p>
+  <h2>How to read the numbers</h2>
+  <ul>
+    <li><strong>CPU</strong> measures user and system CPU time divided by elapsed time. One fully occupied core is 100%.</li>
+    <li><strong>Memory</strong> is the median physical footprint in each trial, including compressed memory. One MiB is 1,048,576 bytes.</li>
+    <li><strong>CPU power</strong> is the change in process CPU energy divided by elapsed time, converted to milliwatts. This estimate cannot predict battery life.</li>
+  </ul>
+  <p>For each metric, we divided Nano’s median across trials by Stats’ median and subtracted the ratio from one. We rounded only the final percentage.</p>
+  <p>These short runs exclude startup, open menus and work done by system services such as WindowServer. Another copy of Nano ran in the background and was excluded from the measured processes. Results can vary with hardware, displays and workload.</p>
+
+  <h2 id="reproduce">Reproduce the test</h2>
+  <p>Use the original <a href="$repo/releases/tag/v$nano">Nano $nano</a> and <a href="https://github.com/exelban/stats/releases/tag/v$stats">Stats $stats</a> releases with their defaults. On a Mac with Python 3.9+ and the Xcode Command Line Tools, clone the <a href="$repo">Nano repository</a>.</p>
+  <p>Start both apps. Find their process IDs with <code>pgrep -x OSXStatsNano</code> and <code>pgrep -x Stats</code>. In the repository root, replace 123 and 456 with the test process IDs.</p>
+  <pre><code>python3 tools/perf/measure.py --attach Nano=123 --attach Stats=456 \
+  --warmup 15 --duration 60 --out .build/perf/pair-1.json</code></pre>
+  <p>Quit both test copies between pairs. Alternate which app starts first, look up the new process IDs and use a new file for each of the five pairs.</p>
+  <a href="$repo/blob/main/docs/benchmarks/nano-vs-stats.md#reproduce-the-benchmark">Verify the published percentages from the CSV →</a>
+</section>

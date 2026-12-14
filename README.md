@@ -2,12 +2,14 @@
 
 # OSX Stats Nano
 
-An ultra-light macOS menu bar monitor for CPU, memory, GPU, and network activity. Built with AppKit and no third-party dependencies.
+An ultra-lightweight macOS menu bar system monitor for CPU, RAM, GPU and network speed. Free and open source, built with Swift and AppKit.
 
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
 ![Swift 5.9](https://img.shields.io/badge/Swift-5.9-orange)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 [![Download](https://img.shields.io/github/v/release/hefeicoder/osx_stats_nano?label=download&color=blue)](https://github.com/hefeicoder/osx_stats_nano/releases/latest)
+
+[Website](https://hefeicoder.github.io/osx_stats_nano/) · [Install](#install) · [Nano vs. Stats](https://hefeicoder.github.io/osx_stats_nano/compare/stats/)
 
 ## How lightweight is Nano?
 
@@ -19,7 +21,7 @@ Nano 1.0.12 used **0.41% of one CPU core** and **13.7 MiB** of memory (medians o
 
 ## What it does
 
-<img src="docs/screenshots/preview.png" width="37%">
+<img src="docs/screenshots/preview.png" alt="Nano menu bar with CPU, memory, GPU and transfer rates" width="37%">
 
 - **CPU** — ring gauge (green)
 - **Memory** — ring gauge (orange)

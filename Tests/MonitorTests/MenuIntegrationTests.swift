@@ -105,7 +105,7 @@ final class MenuIntegrationTests: XCTestCase {
 
     func testOnlyVisibleChangesRequireAStatusBarUpdate() {
         _ = NSApplication.shared
-        let view = StatusBarView()
+        let view = StatusBarView(layout: .classic)
         let rate: UInt64 = 10 << 20
         let first = sample(down: rate + 10_000)
         let jitter = sample(down: rate + 40_000)
@@ -114,6 +114,105 @@ final class MenuIntegrationTests: XCTestCase {
         XCTAssertFalse(view.update(jitter)) // Both labels read 10.0 MB/s.
         XCTAssertTrue(view.update(sample(down: rate + 60_000)))
         XCTAssertTrue(view.update(sample(down: rate + 60_000, up: 8192)))
+    }
+
+    func testLayoutPickerAppliesImmediatelyAndPersistsAcrossLaunches() throws {
+        _ = NSApplication.shared
+        let suite = "NanoTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let delegate = AppDelegate(defaults: defaults)
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        delegate.statusBarController.display(sample())
+        delegate.menuNeedsUpdate(menu)
+        let picker = try XCTUnwrap(menu.item(withTitle: "Layout")?.submenu)
+        XCTAssertEqual(picker.items.map(\.title),
+                       ["Compact rings", "Mini bars", "One icon", "Classic"])
+        XCTAssertEqual(picker.items.filter { $0.state == .on }.map(\.title), ["Compact rings"])
+        XCTAssertEqual(delegate.statusBarController.layout, .compactRings)
+
+        for layout in MenuBarLayout.allCases.reversed() {
+            let item = try XCTUnwrap(picker.item(withTitle: layout.title))
+            picker.performActionForItem(at: picker.index(of: item))
+            XCTAssertEqual(delegate.statusBarController.layout, layout)
+            XCTAssertEqual(delegate.statusBarController.snapshot.cpu, 25)
+            XCTAssertEqual(picker.items.filter { $0.state == .on }, [item])
+            XCTAssertEqual(MenuBarLayout.load(from: defaults), layout)
+            delegate.menuNeedsUpdate(menu)
+            XCTAssertTrue(menu.items.contains { $0.title.contains("4 KB/s") })
+        }
+        picker.performActionForItem(at: picker.indexOfItem(withTitle: "One icon"))
+        let relaunched = AppDelegate(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        XCTAssertEqual(relaunched.statusBarController.layout, .oneIcon)
+        defaults.set("unrecognized", forKey: "menuBarLayout")
+        XCTAssertEqual(MenuBarLayout.load(from: defaults), .compactRings)
+    }
+
+    func testLayoutWidthBudgetsAndSwitchingWithUnchangedSnapshot() throws {
+        _ = NSApplication.shared
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        defer { NSStatusBar.system.removeStatusItem(item) }
+        let controller = StatusBarController(statusItem: item)
+        let view = try XCTUnwrap(item.button?.subviews.compactMap { $0 as? StatusBarView }.first)
+        controller.display(sample())
+        let budgets: [MenuBarLayout: CGFloat] = [
+            .compactRings: 106, .miniBars: 74, .oneIcon: 24, .classic: 189,
+        ]
+        let original = render(view, sample())
+        for layout in MenuBarLayout.allCases {
+            controller.layout = layout
+            let width = item.length
+            XCTAssertEqual(width, view.cachedWidth)
+            XCTAssertGreaterThan(width, 0)
+            XCTAssertLessThanOrEqual(width, try XCTUnwrap(budgets[layout]), layout.title)
+            XCTAssertEqual(render(view, sample()), render(StatusBarView(layout: layout), sample()))
+            controller.display(sample(down: 999 << 20, up: 12 << 30))
+            XCTAssertEqual(item.length, width)
+            controller.display(sample())
+        }
+        controller.layout = .compactRings
+        XCTAssertEqual(render(view, sample()), original)
+    }
+
+    func testCompactNetworkLabelsFitAndRedrawOnlyWhenTheyChange() {
+        _ = NSApplication.shared
+        let cases: [(UInt64, String)] = [
+            (0, "0KB"), (17 << 10, "17KB"), (999 << 10, "999KB"), (1023 << 10, "1.0MB"),
+            (3 << 19, "1.5MB"), (10 << 20, "10MB"), (123 << 20, "123MB"),
+            (1 << 30, "1.0GB"), (UInt64.max, "16EB"),
+        ]
+        for (rate, label) in cases {
+            let rates = NetworkThroughput(bytesInPerSec: rate, bytesOutPerSec: rate)
+            let compact = NetworkWidget(rates, compact: true)
+            XCTAssertEqual(compact.down, label)
+            XCTAssertEqual(compact.up, label)
+            XCTAssertLessThanOrEqual(NetworkWidget(rates, compact: false).down.count, 9)
+        }
+        let view = StatusBarView()
+        let rate: UInt64 = 10 << 20
+        XCTAssertTrue(view.update(sample(down: rate)))
+        XCTAssertFalse(view.update(sample(down: rate + 60_000))) // Both read 10MB.
+        XCTAssertTrue(view.update(sample(down: rate + 600_000)))
+    }
+
+    func testOneIconIgnoresRateChangesButKeepsLiveDetailsAndAVisibleFallback() {
+        _ = NSApplication.shared
+        let view = StatusBarView(layout: .oneIcon)
+        XCTAssertTrue(view.update(sample()))
+        XCTAssertFalse(view.update(sample(down: 2 << 20)))
+        XCTAssertTrue(view.update(sample(cpu: 83)))
+        XCTAssertTrue(view.update(sample(gpu: -1)))
+        XCTAssertEqual(view.cachedWidth, 24)
+        var config = AppConfig()
+        config.showCPU = false
+        config.showMemory = false
+        let networkOnly = StatusBarView(config: config, layout: .oneIcon)
+        XCTAssertTrue(render(networkOnly, sample(gpu: -1)).contains { $0 != 0 })
+        XCTAssertEqual(networkOnly.cachedWidth, 24)
+        networkOnly.layout = .compactRings
+        XCTAssertTrue(networkOnly.update(sample(gpu: -1)))
+        XCTAssertEqual(networkOnly.cachedWidth, NetworkWidget(sample().network, compact: true).width)
     }
 
     func testNetworkRoundingNeverHidesPercentageChanges() {
@@ -168,7 +267,7 @@ final class MenuIntegrationTests: XCTestCase {
             config.cpuStyle = style
             config.memoryStyle = style
             config.gpuStyle = style
-            let view = StatusBarView(config: config)
+            let view = StatusBarView(config: config, layout: .classic)
             for name in [NSAppearance.Name.aqua, .darkAqua] {
                 let appearance = try XCTUnwrap(NSAppearance(named: name))
                 view.appearance = appearance

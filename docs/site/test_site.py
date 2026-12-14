@@ -1,5 +1,6 @@
 """Check the generated site as served under the GitHub Pages project path."""
 import json
+import re
 import unittest
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
@@ -84,6 +85,30 @@ class SiteTests(unittest.TestCase):
             self.assertNotIn("hefeicoder/nano", doc)
             self.assertIn("brew upgrade hefeicoder/tap/osx-stats-nano", doc)
             self.assertIn("brew uninstall hefeicoder/tap/osx-stats-nano", doc)
+
+    def test_layout_preview_and_guide(self):
+        home = self.pages[BASE]
+        guide = self.pages[BASE + "install/"].source
+        readme = (ROOT / "README.md").read_text()
+        layouts = [("Compact rings", 106), ("Mini bars", 74), ("One icon", 24), ("Classic", 189)]
+        self.assertEqual(home.tags.count("option"), len(layouts))
+        self.assertIn("selected>Compact rings · 106 pt</option>", home.source)
+        for name, width in layouts:
+            self.assertIn(f">{name} · {width} pt</option>", home.source)
+            self.assertIn(name, guide)
+            self.assertIn(name, readme)
+        self.assertNotIn("#configuration", guide)
+
+    def test_layout_comparison_follows_benchmarks(self):
+        home = self.pages[BASE].source
+        readme = (ROOT / "README.md").read_text()
+        headings = ["How lightweight is Nano?", "Four menu bar layouts"]
+        self.assertEqual(re.findall(r"^## (.+)$", readme, re.MULTILINE)[:2], headings)
+        self.assertEqual(re.findall(r"<h2>(.*?)</h2>", home)[:2], headings)
+        self.assertIn('src="docs/screenshots/layouts.png"', readme)
+        self.assertIn('src="./layouts.png"', home)
+        self.assertEqual((OUT / "layouts.png").read_bytes(),
+                         (ROOT / "docs/screenshots/layouts.png").read_bytes())
 
     def test_published_benchmark(self):
         self.assertEqual((OUT / RAW.name).read_bytes(), RAW.read_bytes())

@@ -126,7 +126,7 @@ struct AppConfig {
         # ─────────────────────────────────────────
         # OSX Stats Nano — Configuration
         # ─────────────────────────────────────────
-        # Edit this file and restart the app to apply changes.
+        # Choose Layout in Nano's menu. Edit the settings below and restart to apply them.
 
         # ── Polling intervals (seconds) ──────────
         # Minimum: 0.5s (gpu minimum: 1.0s)
@@ -145,7 +145,7 @@ struct AppConfig {
         show_gpu: true         # default: true
         show_network: true     # default: true
 
-        # ── Widget style ─────────────────────────
+        # ── Widget style (Classic layout) ────────
         # Options: circle | bar | vbar
 
         cpu_style: circle      # default: circle

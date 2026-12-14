@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.14] - 2026-12-13
+
+- Choose Compact rings, Mini bars, One icon or Classic from Nano’s Layout menu. Changes take effect immediately and persist across launches (#21).
+- Save 44% of the menu bar space used by Classic with the new Compact rings default (106 vs. 189 points with all metrics available). One icon uses 24 points and keeps network speeds in the dropdown (#21).
+
 ## [1.0.13] - 2026-12-13
 
 - Install Nano with `brew install hefeicoder/tap/osx-stats-nano` (#18).

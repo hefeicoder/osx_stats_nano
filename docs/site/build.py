@@ -91,7 +91,8 @@ def measurements():
 
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
-    for asset in (SITE / "style.css", SITE / "copy.js", ROOT / "icon.png", RAW):
+    for asset in (SITE / "style.css", SITE / "copy.js", ROOT / "icon.png",
+                  SITE.parent / "screenshots/layouts.png", RAW):
         shutil.copyfile(asset, OUT / asset.name)
     layout = Template((SITE / "layout.html").read_text())
     common = dict(measurements(), repo=REPO, base=BASE, raw=RAW.name, nano=NANO, stats=STATS)

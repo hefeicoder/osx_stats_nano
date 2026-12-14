@@ -2,7 +2,7 @@
   <p class="eyebrow">macOS 13 Ventura or later</p>
   <h1>Install OSX Stats Nano</h1>
   <p class="lead">Install with one Homebrew command or download the Mac app. Quit any running copy of Nano before installing.</p>
-  <div class="actions"><a href="#homebrew">Homebrew ↓</a><a href="#dmg">Disk image ↓</a><a href="#configure">Configuration ↓</a></div>
+  <div class="actions"><a href="#homebrew">Homebrew ↓</a><a href="#dmg">Disk image ↓</a><a href="#configure">Menu bar layouts ↓</a></div>
 </div>
 <div class="article">
   <section id="homebrew">
@@ -29,15 +29,26 @@ osx-stats-nano</code></pre>
     <p>The app is ad hoc signed and has no Apple notarization. macOS may block the first launch. Review <a href="https://support.apple.com/en-us/102445">Apple’s guidance on opening apps</a> and proceed only if you trust the download.</p>
   </section>
   <section id="configure">
-    <h2>Customize the menu bar</h2>
-    <p>On first launch, Nano creates <code>~/.config/osx-stats-nano/config.yaml</code>. Edit it and restart the app to change which metrics appear, how they look and how often they refresh.</p>
-    <p>For a compact CPU and memory monitor, change these two lines.</p>
-    <pre><code>show_gpu: false
+    <h2>Choose a menu bar layout</h2>
+    <p>Click Nano in your Mac’s menu bar and choose <strong>Layout</strong>. The change takes effect immediately. Nano remembers your choice when you reopen it.</p>
+    <ul>
+      <li><strong>Compact rings</strong> is the default. C, M and G stand for CPU, memory and GPU. The arrows show download and upload speeds.</li>
+      <li>Choose <strong>Mini bars</strong> to keep all four readings visible in less space.</li>
+      <li>Choose <strong>One icon</strong> to fit three bars into 24 points. Click it to see network speeds.</li>
+      <li><strong>Classic</strong> pairs each gauge with an icon and shows network speeds in full units.</li>
+    </ul>
+    <p><a href="${root}#layouts">Preview the four layouts →</a></p>
+    <p class="note">The Layout menu is available in Nano 1.0.14 and later. If you’re on an older version, <a href="#homebrew">upgrade with Homebrew</a> or <a href="#dmg">download the latest DMG</a>.</p>
+    <details id="advanced">
+      <summary>Advanced settings for individual metrics</summary>
+      <p>To change visibility, refresh intervals, colors or icons, edit <code>~/.config/osx-stats-nano/config.yaml</code> and restart Nano. Classic also supports individual gauge styles.</p>
+      <p>To monitor just CPU and memory, change these two lines.</p>
+      <pre><code>show_gpu: false
 show_network: false</code></pre>
-    <p>By default, Nano refreshes CPU, memory and network readings every two seconds and GPU usage every six seconds. It skips monitors you hide.</p>
-    <a href="$repo#configuration">All configuration options →</a>
+      <p>Nano stops polling metrics you disable. By default, it refreshes CPU, memory and network every two seconds and GPU every six seconds.</p>
+    </details>
   </section>
-  <section>
+  <section id="source">
     <h2>Build from source</h2>
     <p>To try the latest code with Swift 5.9 or newer, build from a local checkout.</p>
     <pre><code>git clone $repo.git

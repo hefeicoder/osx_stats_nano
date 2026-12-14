@@ -10,13 +10,23 @@ final class StatusBarController {
     /// Keep the details menu current even when the bar needs no redraw.
     private(set) var snapshot: StatsSnapshot = .empty
 
+    var layout: MenuBarLayout {
+        get { barView.layout }
+        set {
+            guard newValue != barView.layout else { return }
+            barView.layout = newValue
+            display(snapshot)
+        }
+    }
+
     init(config: AppConfig = AppConfig(),
+         layout: MenuBarLayout = .compactRings,
          statusItem: NSStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)) {
         #if RESOURCE_TEST
         Probe.creations += 1
         #endif
         self.statusItem = statusItem
-        barView = StatusBarView(config: config)
+        barView = StatusBarView(config: config, layout: layout)
         statusItem.button?.addSubview(barView)
         barView.frame = statusItem.button?.bounds ?? .zero
         barView.autoresizingMask = [.width, .height]
@@ -57,26 +67,29 @@ final class StatusBarView: NSView {
     private var content: Content?
     private let appConfig: AppConfig
 
-    private let spacing: CGFloat = 8
+    var layout: MenuBarLayout {
+        didSet { content = nil }
+    }
 
-    // SF Symbol icons — cached once at init, never reallocated
-    private let cpuIcon: NSImage?
-    private let memIcon: NSImage?
-    private let gpuIcon: NSImage?
+    // Only Classic needs the configured SF Symbols in the menu bar.
+    private lazy var cpuIcon = symbol(appConfig.cpuIcon)
+    private lazy var memIcon = symbol(appConfig.memoryIcon)
+    private lazy var gpuIcon = symbol(appConfig.gpuIcon)
+    private lazy var fallbackIcon = symbol("chart.bar.fill")
+
+    private func symbol(_ name: String) -> NSImage? {
+        NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 10, weight: .medium))
+    }
 
     // Cached per-update to avoid recomputing in draw()
     private(set) var cachedWidth: CGFloat = 0
-    private var cachedWidgets: [StatusBarWidget] = []
+    private var gauges: [StatusBarWidget] = []
+    private var gaugeOrigin: CGFloat = 0
 
-    init(config: AppConfig = AppConfig()) {
+    init(config: AppConfig = AppConfig(), layout: MenuBarLayout = .compactRings) {
         self.appConfig = config
-        let symbolConfig = NSImage.SymbolConfiguration(pointSize: 10, weight: .medium)
-        cpuIcon = NSImage(systemSymbolName: config.cpuIcon, accessibilityDescription: nil)?
-            .withSymbolConfiguration(symbolConfig)
-        memIcon = NSImage(systemSymbolName: config.memoryIcon, accessibilityDescription: nil)?
-            .withSymbolConfiguration(symbolConfig)
-        gpuIcon = NSImage(systemSymbolName: config.gpuIcon, accessibilityDescription: nil)?
-            .withSymbolConfiguration(symbolConfig)
+        self.layout = layout
         super.init(frame: .zero)
     }
 
@@ -89,38 +102,55 @@ final class StatusBarView: NSView {
             cpu: appConfig.showCPU ? snapshot.cpu : nil,
             memory: appConfig.showMemory ? snapshot.memory.percentage : nil,
             gpu: appConfig.showGPU && snapshot.gpu >= 0 ? snapshot.gpu : nil,
-            network: appConfig.showNetwork
-                ? NetworkWidget(down: snapshot.network.formattedIn, up: snapshot.network.formattedOut)
+            network: appConfig.showNetwork && layout != .oneIcon
+                ? NetworkWidget(snapshot.network, compact: layout.shortRates)
                 : nil
         )
         guard next != content else { return false }
         content = next
 
-        cachedWidgets.removeAll(keepingCapacity: true)
-        if let network = next.network { cachedWidgets.append(network) }
+        gauges.removeAll(keepingCapacity: true)
         if let cpu = next.cpu {
-            cachedWidgets.append(makeWidget(style: appConfig.cpuStyle, icon: cpuIcon,
-                                            percentage: cpu, color: appConfig.cpuColor))
+            gauges.append(makeGauge(.cpu, style: appConfig.cpuStyle, icon: cpuIcon,
+                                    percentage: cpu, color: appConfig.cpuColor))
         }
         if let memory = next.memory {
-            cachedWidgets.append(makeWidget(style: appConfig.memoryStyle, icon: memIcon,
-                                            percentage: memory, color: appConfig.memoryColor))
+            gauges.append(makeGauge(.memory, style: appConfig.memoryStyle, icon: memIcon,
+                                    percentage: memory, color: appConfig.memoryColor))
         }
         if let gpu = next.gpu {
-            cachedWidgets.append(makeWidget(style: appConfig.gpuStyle, icon: gpuIcon,
-                                            percentage: gpu, color: appConfig.gpuColor))
+            gauges.append(makeGauge(.gpu, style: appConfig.gpuStyle, icon: gpuIcon,
+                                    percentage: gpu, color: appConfig.gpuColor))
         }
-        cachedWidth = cachedWidgets.reduce(0) { $0 + $1.widthForHeight(22) }
-        cachedWidth += CGFloat(max(0, cachedWidgets.count - 1)) * spacing
+        let gaugeWidth = gauges.reduce(0) { $0 + $1.widthForHeight(22) }
+            + CGFloat(max(0, gauges.count - 1)) * layout.spacing
+        if layout == .oneIcon || (gauges.isEmpty && next.network == nil) {
+            // Keep a clickable item even on a network-only Mac or when the GPU is unavailable.
+            cachedWidth = 24
+            gaugeOrigin = (cachedWidth - gaugeWidth) / 2
+        } else {
+            let gap: CGFloat = next.network == nil || gauges.isEmpty ? 0 : (layout.shortRates ? 6 : 8)
+            gaugeOrigin = (next.network?.width ?? 0) + gap
+            cachedWidth = gaugeOrigin + gaugeWidth
+        }
         return true
     }
 
-    private func makeWidget(style: String, icon: NSImage?, percentage: Double, color: String) -> StatusBarWidget {
+    private func makeGauge(_ initial: PercentageCircleWidget.Initial, style: String,
+                           icon: @autoclosure () -> NSImage?, percentage: Double, color: String) -> StatusBarWidget {
         let tint = AppConfig.color(for: color)
-        switch style {
-        case "bar":  return PercentageBarWidget(icon: icon, percentage: percentage, tintColor: tint)
-        case "vbar": return VerticalBarWidget(icon: icon, percentage: percentage, tintColor: tint)
-        default:     return PercentageCircleWidget(icon: icon, percentage: percentage, tintColor: tint)
+        switch layout {
+        case .compactRings:
+            return PercentageCircleWidget(icon: nil, percentage: percentage, tintColor: tint, initial: initial)
+        case .miniBars, .oneIcon:
+            return VerticalBarWidget(icon: nil, percentage: percentage, tintColor: tint,
+                                     barWidth: layout == .oneIcon ? 6 : 8)
+        case .classic:
+            switch style {
+            case "bar":  return PercentageBarWidget(icon: icon(), percentage: percentage, tintColor: tint)
+            case "vbar": return VerticalBarWidget(icon: icon(), percentage: percentage, tintColor: tint)
+            default:     return PercentageCircleWidget(icon: icon(), percentage: percentage, tintColor: tint)
+            }
         }
     }
 
@@ -128,10 +158,16 @@ final class StatusBarView: NSView {
         #if RESOURCE_TEST
         Probe.drew()
         #endif
-        var x: CGFloat = 0
-        for widget in cachedWidgets {
+        content?.network?.draw(at: .zero, height: bounds.height)
+        if gauges.isEmpty, content?.network == nil, let fallbackIcon,
+           let ctx = NSGraphicsContext.current?.cgContext {
+            drawTemplateIcon(fallbackIcon, in: NSRect(x: bounds.midX - 8, y: bounds.midY - 8,
+                                                       width: 16, height: 16), ctx: ctx)
+        }
+        var x = gaugeOrigin
+        for widget in gauges {
             widget.draw(at: NSPoint(x: x, y: 0), height: bounds.height)
-            x += widget.widthForHeight(bounds.height) + spacing
+            x += widget.widthForHeight(bounds.height) + layout.spacing
         }
     }
 }

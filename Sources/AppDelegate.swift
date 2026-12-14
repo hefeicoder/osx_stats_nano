@@ -3,12 +3,24 @@ import AppKit
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // AppKit may retain display replicas even after a status item is removed.
     // Keep this one item across sleep, wake and display changes.
-    private lazy var statusBarController = StatusBarController(config: config)
+    private(set) lazy var statusBarController = StatusBarController(config: config, layout: initialLayout)
+    private let defaults: UserDefaults
+    private let initialLayout: MenuBarLayout
     private var poller: StatsPoller!
     private lazy var menuBuilder = StatsMenuBuilder(config: config)
     private var menuIsOpen = false
 
     private var config = AppConfig()
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        #if RESOURCE_TEST
+        initialLayout = .compactRings
+        #else
+        initialLayout = MenuBarLayout.load(from: defaults)
+        #endif
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if !RESOURCE_TEST
@@ -21,6 +33,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
 
         statusBarController.setMenu(menu)
+        // Keep the picker reachable even if the config disables every poller.
+        if !config.showCPU && !config.showMemory && !config.showGPU && !config.showNetwork {
+            statusBarController.display(.empty)
+        }
 
         poller = StatsPoller(config: config)
         poller.onUpdate = { [weak self] snapshot in
@@ -74,6 +90,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Defer the detailed rows, symbols and GPU lookup until AppKit requests them.
         if menu.numberOfItems == 0 {
             menuBuilder.buildMenu(menu)
+            let layouts = NSMenu(title: "Layout")
+            for layout in MenuBarLayout.allCases {
+                let item = layouts.addItem(withTitle: layout.title, action: #selector(selectLayout(_:)),
+                                           keyEquivalent: "")
+                item.target = self
+                item.representedObject = layout
+                item.state = layout == statusBarController.layout ? .on : .off
+            }
+            menu.addItem(withTitle: layouts.title, action: nil, keyEquivalent: "").submenu = layouts
+            menu.addItem(.separator())
             menu.addItem(withTitle: "Quit", action: #selector(quit), keyEquivalent: "q").target = self
         }
         menuBuilder.update(snapshot: statusBarController.snapshot)
@@ -85,6 +111,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuDidClose(_ menu: NSMenu) {
         menuIsOpen = false
+    }
+
+    @objc private func selectLayout(_ sender: NSMenuItem) {
+        guard let layout = sender.representedObject as? MenuBarLayout,
+              layout != statusBarController.layout else { return }
+        statusBarController.layout = layout
+        layout.save(to: defaults)
+        sender.menu?.items.forEach { $0.state = $0 === sender ? .on : .off }
     }
 
     @objc private func quit() {

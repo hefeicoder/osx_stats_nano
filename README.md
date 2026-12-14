@@ -4,13 +4,18 @@
 
 An ultra-light macOS menu bar monitor for CPU, memory, GPU, and network activity. Built with AppKit and no third-party dependencies.
 
-**0.43% of one CPU core** on average · **13.3 MiB** median memory footprint<br>
-[60-second benchmark on an M1 Max](docs/performance.md#release-benchmark) with default settings and the menu closed.
-
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
 ![Swift 5.9](https://img.shields.io/badge/Swift-5.9-orange)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 [![Download](https://img.shields.io/github/v/release/hefeicoder/osx_stats_nano?label=download&color=blue)](https://github.com/hefeicoder/osx_stats_nano/releases/latest)
+
+## How lightweight is Nano?
+
+**79% less CPU · 60% less memory · 81% lower CPU power** than [Stats 3.1.4](https://github.com/exelban/stats/releases/tag/v3.1.4) on an Apple M1 Max with each app’s default settings.
+
+Nano 1.0.12 used **0.41% of one CPU core** and **13.7 MiB** of memory (medians of five 60-second trials). The apps use different widgets and refresh rates.
+
+[Benchmark methodology](docs/benchmarks/nano-vs-stats.md) · [Raw results](docs/benchmarks/nano-v1.0.12-stats-v3.1.4.csv)
 
 ## What it does
 

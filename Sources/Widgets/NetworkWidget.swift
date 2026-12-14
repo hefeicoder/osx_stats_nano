@@ -2,7 +2,7 @@ import AppKit
 
 /// Two fixed-width rows. Cache the font attributes and invariant measurements
 /// once instead of allocating and measuring the same strings on every update.
-struct NetworkWidget: StatusBarWidget {
+struct NetworkWidget: StatusBarWidget, Equatable {
     private static let text: [NSAttributedString.Key: Any] = [
         .font: NSFont.monospacedSystemFont(ofSize: 9, weight: .regular),
         .foregroundColor: NSColor.labelColor,

@@ -36,22 +36,32 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Probe.start(statusBarController)
         #endif
 
-        NSWorkspace.shared.notificationCenter.addObserver(
-            self,
-            selector: #selector(systemDidWake),
-            name: NSWorkspace.didWakeNotification,
-            object: nil
-        )
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(self, selector: #selector(systemDidWake),
+                           name: NSWorkspace.didWakeNotification, object: nil)
+        center.addObserver(self, selector: #selector(screensDidSleep),
+                           name: NSWorkspace.screensDidSleepNotification, object: nil)
+        center.addObserver(self, selector: #selector(screensDidWake),
+                           name: NSWorkspace.screensDidWakeNotification, object: nil)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         poller.stop()
     }
 
+    @objc private func screensDidSleep() {
+        statusBarController.setScreensAsleep(true)
+    }
+
+    @objc private func screensDidWake() {
+        statusBarController.setScreensAsleep(false)
+    }
+
     @objc private func systemDidWake() {
         #if RESOURCE_TEST
         Probe.didWake()
         #endif
+        screensDidWake()
         // Restart poller to reset elapsed timers and clear stale monitor state.
         // NSStatusItem is managed by ControlCenter and survives sleep/wake on modern macOS —
         // recreating it caused BSBlockSentinel/FBSWorkspaceScenesClient failures on every wake.

@@ -94,9 +94,19 @@ cd osx_stats_nano
 
 Requires macOS 13+ and Swift 5.9 or newer.
 
+## Menu bar layouts
+
+Click Nano in the menu bar and choose **Layout**. Changes take effect immediately and Nano remembers your choice when you relaunch it.
+
+<img src="docs/screenshots/layouts.png" width="408" alt="Menu bar widths with all metrics enabled. Compact rings 106 pt, Mini bars 74 pt, One icon 24 pt and Classic 189 pt.">
+
+**Compact rings** is the default. C, M and G stand for CPU, memory and GPU. **Mini bars** shows the same readings in the same order. Both layouts abbreviate network speeds, so ↓ 17KB means a download rate of 17 KB/s.
+
+**One icon** moves network speeds into the dropdown. **Classic** uses your individual widget styles. Click Nano in any layout to see the full readings.
+
 ## Configuration
 
-On first launch, a config file is created at `~/.config/osx-stats-nano/config.yaml`. Edit and restart the app to apply changes.
+You can switch layouts without editing a file. For custom refresh intervals, visibility, colors and icons, edit `~/.config/osx-stats-nano/config.yaml` and restart Nano. Nano creates the file on first launch. Setting a metric’s visibility to false also stops polling it.
 
 ```yaml
 # ── Polling intervals (seconds) ─────────────────
@@ -116,7 +126,7 @@ show_memory: true      # default: true
 show_gpu: true         # default: true
 show_network: true     # default: true
 
-# ── Widget style ─────────────────────────────────
+# ── Widget style (Classic layout) ────────────────
 # Options: circle | bar | vbar
 
 cpu_style: circle      # default: circle

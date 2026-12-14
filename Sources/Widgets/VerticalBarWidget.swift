@@ -4,7 +4,7 @@ struct VerticalBarWidget: StatusBarWidget {
     let icon: NSImage?
     let percentage: Double
     let tintColor: NSColor
-    private let barWidth: CGFloat = 8
+    var barWidth: CGFloat = 8
     private let iconSize: CGFloat = 12
     private let gap: CGFloat = 2
     private let cornerRadius: CGFloat = 2

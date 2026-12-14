@@ -1,9 +1,33 @@
 import AppKit
 
 struct PercentageCircleWidget: StatusBarWidget {
+    struct Initial {
+        private static let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 8, weight: .semibold),
+            .foregroundColor: NSColor.labelColor,
+        ]
+        static let cpu = Initial("C")
+        static let memory = Initial("M")
+        static let gpu = Initial("G")
+
+        private let text: NSString
+        private let size: NSSize
+
+        private init(_ text: NSString) {
+            self.text = text
+            size = text.size(withAttributes: Self.attributes)
+        }
+
+        func draw(x: CGFloat, y: CGFloat) {
+            let origin = NSPoint(x: x - size.width / 2, y: y - size.height / 2)
+            text.draw(at: origin, withAttributes: Self.attributes)
+        }
+    }
+
     let icon: NSImage?
     let percentage: Double
     let tintColor: NSColor
+    var initial: Initial? = nil
     private let diameter: CGFloat = 18
     private let iconSize: CGFloat = 14
     private let gap: CGFloat = 3
@@ -26,6 +50,7 @@ struct PercentageCircleWidget: StatusBarWidget {
         let cy = origin.y + height / 2
         let radius = diameter / 2 - 1.5
         let lineWidth: CGFloat = 2.0
+        initial?.draw(x: cx, y: cy)
 
         // Track — matches menu bar foreground in dark/light mode
         ctx.setStrokeColor(NSColor.labelColor.withAlphaComponent(0.2).cgColor)

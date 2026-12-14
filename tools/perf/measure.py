@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FIELDS = ("start", "footprint_mib", "rss_mib", "lifetime_peak_mib", "cpu_seconds",
-          "interrupt_wakeups", "idle_wakeups", "disk_write_bytes")
+          "interrupt_wakeups", "idle_wakeups", "disk_write_bytes", "cpu_energy_nj")
 SCENARIOS = ("normal", "redraw", "wake")
 
 
@@ -47,9 +47,11 @@ def build(root, target):
         "-module-name", "OSXStatsNano", *sources, HERE / "Probe.swift", "-o", target)
 
 
-def measure(read, groups, seconds, heartbeat=None):
+def measure(read, groups, seconds, heartbeat=None, *, starts=None):
     """Use the same monotonic window for all targets. Never signal an attached PID."""
-    starts = {}
+    if starts is None:
+        starts = {}
+    initial_energy = {}
     samples = {key: [] for key in groups}
     begin = time.monotonic()
     for i in range(seconds + 1):
@@ -60,6 +62,7 @@ def measure(read, groups, seconds, heartbeat=None):
         if heartbeat:
             heartbeat()
         for name, pids in groups.items():
+            missing_energy = False
             totals = dict.fromkeys(FIELDS[1:], 0.0)
             for pid in pids:
                 row = read(pid)
@@ -68,6 +71,13 @@ def measure(read, groups, seconds, heartbeat=None):
                     raise RuntimeError(f"PID {pid} changed during measurement")
                 for key in totals:
                     totals[key] += row[key]
+                energy = row["cpu_energy_nj"]
+                first = initial_energy.setdefault(pid, energy)
+                if not energy or (i > 0 and i == seconds and energy <= first):
+                    # Invalidate this window if any member lacks a usable counter.
+                    missing_energy = True
+            if missing_energy:
+                totals["cpu_energy_nj"] = None
             samples[name].append(dict(seconds=now, **totals))
     return samples
 
@@ -80,6 +90,11 @@ def summarize(rows):
             raise ValueError(f"counter reset: {key}")
         return delta / dt
 
+    energy = [r.get("cpu_energy_nj") for r in rows]
+    # Missing, flat or reset counters cannot support a power estimate.
+    power = None
+    if all(energy) and energy[-1] > energy[0] and all(a <= b for a, b in zip(energy, energy[1:])):
+        power = rate("cpu_energy_nj") / 1e6
     mem = [r["footprint_mib"] for r in rows]
     width = max(1, len(rows) // 4)
     growth = statistics.median(mem[-width:]) - statistics.median(mem[:width])
@@ -89,6 +104,7 @@ def summarize(rows):
         "growth_mib": growth,
         "rss_mib": statistics.median(r["rss_mib"] for r in rows),
         "cpu_percent": 100 * rate("cpu_seconds"),
+        "cpu_power_mw": power,
         "interrupt_wakeups_s": rate("interrupt_wakeups"),
         "idle_wakeups_s": rate("idle_wakeups"),
         "disk_write_kib_s": rate("disk_write_bytes") / 1024,
@@ -185,6 +201,43 @@ def parse_targets(targets):
     return groups
 
 
+def aggregate(trials):
+    """Preserve the single-run format and retain every sample for repeated runs."""
+    if len(trials) == 1:
+        return trials[0]
+    metrics = {}
+    for key in trials[0]["metrics"]:
+        values = [trial["metrics"][key] for trial in trials]
+        metrics[key] = statistics.median(values) if None not in values else None
+    return {"metrics": metrics, "trials": trials}
+
+
+def compare(result, prior, limits):
+    metrics = result["metrics"]
+    if prior is not None:
+        result["delta"] = {k: v - prior[k] for k, v in metrics.items()
+                           if v is not None and prior.get(k) is not None}
+    errors = failures(metrics, limits, prior)
+    # An absolute violation must never disappear into a median.
+    for i, trial in enumerate(result.get("trials", []), 1):
+        errors.extend(f"trial {i}: {msg}" for msg in failures(trial["metrics"], limits))
+    return errors
+
+
+def run_trials(binaries, scenario, read, args):
+    runs = {key: [] for key in binaries}
+    for index in range(args.trials):
+        # Reverse every other pair to reduce run-order bias.
+        order = reversed(binaries) if index % 2 else binaries
+        for key in order:
+            print(f"Measuring {scenario} {key} {index+1}/{args.trials}...", file=sys.stderr, flush=True)
+            runs[key].append(exercise(binaries[key], scenario, read, args.warmup, args.duration))
+    result = aggregate(runs["candidate"])
+    if "reference" in runs:
+        result["reference"] = aggregate(runs["reference"])
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -193,46 +246,63 @@ def main():
     parser.add_argument("--duration", type=int, default=60, help="seconds per scenario")
     parser.add_argument("--warmup", type=int, default=10)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--baseline", type=Path, help="matched Nano JSON report")
+    parser.add_argument("--trials", type=int, default=1, help="independent trials per scenario")
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument("--compare-source", type=Path, help="alternate with this reference checkout")
+    comparison.add_argument("--baseline", type=Path, help="matched Nano JSON report")
     parser.add_argument("--source", type=Path, default=ROOT, help="instrumented Nano source checkout")
     parser.add_argument("--label", default="", help="app versions, configuration and workload")
     args = parser.parse_args()
     if args.duration < 10 or args.warmup < 4:
         parser.error("duration must be at least 10 seconds and warmup at least 4")
-    if args.attach and (args.baseline or args.source != ROOT):
+    if args.trials < 1:
+        parser.error("--trials must be positive")
+    if args.attach and (args.baseline or args.compare_source or args.source != ROOT):
         parser.error("attach mode is read-only and does not gate third-party processes")
     if args.baseline and args.baseline.resolve() == args.out.resolve():
         parser.error("choose an output separate from the baseline")
     machine = dict(os=platform.mac_ver()[0], arch=platform.machine(),
                    chip=subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip())
     protocol = dict(schema=1, machine=machine, warmup=args.warmup, duration=args.duration)
+    if args.trials > 1:
+        protocol["trials"] = args.trials
     report = dict(protocol=protocol, label=args.label, results={}, failures=[],
                   utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
     base = json.loads(args.baseline.read_text()) if args.baseline else None
     if base is not None and (base["protocol"] != protocol or base["mode"] != "nano"):
         parser.error("baseline protocol or machine does not match")
+    scenarios = SCENARIOS if args.scenario == "all" else [args.scenario]
+    if base and not set(scenarios).issubset(base["results"]):
+        parser.error("baseline is missing a requested scenario")
     with tempfile.TemporaryDirectory() as path:
         tmp = Path(path)
         read = reader(tmp)
         if args.attach:
             report["mode"] = "attach"
             targets = parse_targets(args.attach)
-            time.sleep(args.warmup)
-            for key, rows in measure(read, targets, args.duration).items():
-                report["results"][key] = dict(metrics=summarize(rows), samples=rows, pids=targets[key])
+            starts = {}
+            trials = {key: [] for key in targets}
+            for _ in range(args.trials):
+                time.sleep(args.warmup)
+                for key, rows in measure(read, targets, args.duration, starts=starts).items():
+                    trials[key].append(dict(metrics=summarize(rows), samples=rows))
+            for key in targets:
+                report["results"][key] = dict(aggregate(trials[key]), pids=targets[key])
         else:
             report["mode"] = "nano"
-            binary = tmp / "NanoPerf"
-            build(args.source, binary)
+            binaries = {}
+            if args.compare_source:
+                binaries["reference"] = tmp / "NanoReference"
+                build(args.compare_source, binaries["reference"])
+            binaries["candidate"] = tmp / "NanoPerf"
+            build(args.source, binaries["candidate"])
             budgets = json.loads((HERE / "budgets.json").read_text())
-            for name in SCENARIOS if args.scenario == "all" else [args.scenario]:
-                print(f"Measuring {name}...", file=sys.stderr, flush=True)
-                result = exercise(binary, name, read, args.warmup, args.duration)
+            for name in scenarios:
+                result = run_trials(binaries, name, read, args)
                 report["results"][name] = result
-                prior = base["results"][name]["metrics"] if base is not None else None
-                if prior is not None:
-                    result["delta"] = {k: value - prior[k] for k, value in result["metrics"].items()}
-                errors = failures(result["metrics"], {**budgets["common"], **budgets[name]}, prior)
+                prior = base["results"][name] if base else result.get("reference")
+                errors = compare(result, prior["metrics"] if prior else None,
+                                 {**budgets["common"], **budgets[name]})
                 report["failures"].extend(f"{name}: {msg}" for msg in errors)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")

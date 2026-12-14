@@ -4,25 +4,34 @@ final class StatusBarController {
     private let statusItem: NSStatusItem
     private let barView: StatusBarView
 
-    /// The last snapshot used for display. Always set from main thread.
+    // Only the newest sample matters when the screens come back.
+    private var screensAsleep = false
+
+    /// Keep the details menu current even when the bar needs no redraw.
     private(set) var snapshot: StatsSnapshot = .empty
 
-    init(config: AppConfig = AppConfig()) {
+    init(config: AppConfig = AppConfig(),
+         statusItem: NSStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)) {
         #if RESOURCE_TEST
         Probe.creations += 1
         #endif
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        self.statusItem = statusItem
         barView = StatusBarView(config: config)
         statusItem.button?.addSubview(barView)
         barView.frame = statusItem.button?.bounds ?? .zero
         barView.autoresizingMask = [.width, .height]
     }
 
+    func setScreensAsleep(_ asleep: Bool) {
+        guard screensAsleep != asleep else { return }
+        screensAsleep = asleep
+        if !asleep { display(snapshot) }
+    }
+
     /// Update display from snapshot. Must be called on main thread.
     func display(_ snapshot: StatsSnapshot) {
         self.snapshot = snapshot
-        barView.snapshot = snapshot
-        barView.rebuildWidgets()
+        guard !screensAsleep, barView.update(snapshot) else { return }
         // Changing a status item's length also updates AppKit's per-display views.
         if statusItem.length != barView.cachedWidth {
             statusItem.length = barView.cachedWidth
@@ -38,7 +47,14 @@ final class StatusBarController {
 
 /// Custom NSView that draws widgets directly — no NSImage allocation.
 final class StatusBarView: NSView {
-    var snapshot: StatsSnapshot = .empty
+    // AppKit can request several draws per update with different appearances
+    // and scales. Compare drawing inputs here, never skip an AppKit draw.
+    private struct Content: Equatable {
+        let cpu, memory, gpu: Double?
+        let network: NetworkWidget?
+    }
+
+    private var content: Content?
     private let appConfig: AppConfig
 
     private let spacing: CGFloat = 8
@@ -66,27 +82,37 @@ final class StatusBarView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Rebuild widget list and cache width. Called once per snapshot update, NOT per draw.
-    func rebuildWidgets() {
+    /// Return true when the new sample changes the visible widgets.
+    @discardableResult
+    func update(_ snapshot: StatsSnapshot) -> Bool {
+        let next = Content(
+            cpu: appConfig.showCPU ? snapshot.cpu : nil,
+            memory: appConfig.showMemory ? snapshot.memory.percentage : nil,
+            gpu: appConfig.showGPU && snapshot.gpu >= 0 ? snapshot.gpu : nil,
+            network: appConfig.showNetwork
+                ? NetworkWidget(down: snapshot.network.formattedIn, up: snapshot.network.formattedOut)
+                : nil
+        )
+        guard next != content else { return false }
+        content = next
+
         cachedWidgets.removeAll(keepingCapacity: true)
-        if appConfig.showNetwork {
-            cachedWidgets.append(NetworkWidget(down: snapshot.network.formattedIn,
-                                               up: snapshot.network.formattedOut))
-        }
-        if appConfig.showCPU {
+        if let network = next.network { cachedWidgets.append(network) }
+        if let cpu = next.cpu {
             cachedWidgets.append(makeWidget(style: appConfig.cpuStyle, icon: cpuIcon,
-                                            percentage: snapshot.cpu, color: appConfig.cpuColor))
+                                            percentage: cpu, color: appConfig.cpuColor))
         }
-        if appConfig.showMemory {
+        if let memory = next.memory {
             cachedWidgets.append(makeWidget(style: appConfig.memoryStyle, icon: memIcon,
-                                            percentage: snapshot.memory.percentage, color: appConfig.memoryColor))
+                                            percentage: memory, color: appConfig.memoryColor))
         }
-        if appConfig.showGPU && snapshot.gpu >= 0 {
+        if let gpu = next.gpu {
             cachedWidgets.append(makeWidget(style: appConfig.gpuStyle, icon: gpuIcon,
-                                            percentage: snapshot.gpu, color: appConfig.gpuColor))
+                                            percentage: gpu, color: appConfig.gpuColor))
         }
         cachedWidth = cachedWidgets.reduce(0) { $0 + $1.widthForHeight(22) }
         cachedWidth += CGFloat(max(0, cachedWidgets.count - 1)) * spacing
+        return true
     }
 
     private func makeWidget(style: String, icon: NSImage?, percentage: Double, color: String) -> StatusBarWidget {

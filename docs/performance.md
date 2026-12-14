@@ -30,6 +30,34 @@ config file and closes only the process it launched. A second menu item may appe
 The test probe counts real polls, draws and item creation. It adds a main queue callback
 per poll. Use attach mode for numbers from uninstrumented releases.
 
+## Compare a change with repeated trials
+
+Use the same probe, settings, power source, displays and machine throughout.
+For a quick rendering experiment, export the original sources once and alternate
+them with the current checkout. Replace `HEAD` with a fixed commit if needed.
+
+```sh
+reference=$(mktemp -d)
+git archive HEAD Sources | tar -x -C "$reference"
+python3 tools/perf/measure.py --compare-source "$reference" --scenario redraw \
+  --trials 3 --warmup 10 --duration 30 --label "original vs candidate" \
+  --out .build/perf/redraw.json
+```
+
+Repeat with `--scenario normal` before drawing conclusions about everyday use.
+Omit `--scenario` to include simulated wakes. Each build compiles once. Each trial
+launches a fresh process, reversing order on alternate pairs (AB, BA, AB).
+`--trials` also works with a saved `--baseline` of the same trial count and with
+`--attach`, where each window samples the same running processes after warmup.
+
+The default is one trial. With multiple trials, each scenario's `metrics` holds
+per-metric medians and `trials` retains each run with its raw samples. A paired
+report includes `reference` and a candidate-minus-reference `delta`. Compare the
+medians for relative limits. Every candidate trial must pass absolute budgets
+and all processes must pass liveness checks. Inspect the spread before claiming
+a win. Check for visual changes and verify that the polling intervals and
+amount of work are comparable.
+
 ## Workloads
 
 Each run warms up for 10 seconds and then samples once per second for 60 seconds.
@@ -63,8 +91,16 @@ The JSON includes per-second samples, summaries, and candidate minus baseline de
 | peak_mib / lifetime_peak_mib | Largest sampled footprint / kernel high-water mark including startup. Only freshly launched Nano uses the latter for gating. |
 | rss_mib | Median resident size. Reported separately because shared mappings and compression affect it. |
 | cpu_percent | User plus system CPU time converted from Mach ticks, divided by elapsed time. 100% means one core. |
+| cpu_power_mw | Average CPU power attributed to the measured processes, in milliwatts, when available |
 | interrupt_wakeups_s / idle_wakeups_s | Interrupt and package-idle wakeup deltas per second. Neither directly measures battery life. |
 | disk_write_kib_s | Kernel-accounted disk bytes written per second divided by 1024 |
+
+The external sampler uses the change in `ri_energy_nj` over elapsed seconds,
+divided by 1,000,000. Unsupported, flat or decreasing counters yield `null`.
+A group needs usable counters from every process. Missing estimates are excluded
+from deltas. CPU power is diagnostic only. It excludes work charged to other
+processes such as WindowServer and cannot predict battery life. Compare on the
+same physical Mac. Virtual runners may lack energy counters.
 
 [Budgets](../tools/perf/budgets.json) specify absolute ceilings and allowed increases in
 the same units. CPU increases use percentage points. Both limits must pass. RSS,
@@ -78,7 +114,10 @@ and repeat at least three times before claiming a small win. Read stdout as JSON
 save the full report with `--out`. Exit 0 means pass, 1 means a budget violation, and
 2 means an invalid run. Check the tests and visual output before accepting any change.
 
-GitHub Actions reports two independent checks on each PR.
+GitHub Actions reports two independent checks on each PR. PR and release checks
+run one trial per scenario. For repeated measurements on a hosted Mac, use
+**Actions → Nano CI → Run workflow** and choose one, three or five trials.
+Manual runs check the selected revision against absolute budgets.
 
 - **Nano functional tests** runs Swift unit and AppKit integration tests, builds
   the release without the probe, and tests the Python sampler. Coverage includes

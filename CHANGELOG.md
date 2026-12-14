@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.12] - 2026-12-13
+
+- Show the installed version in the menu and load the detail rows on first open (#15).
+- Skip redundant menu bar updates when the displayed values stay the same (#15).
+- Keep sampling while the screens sleep and show the latest values on wake (#15).
+- Add repeated performance trials and process CPU power measurements on supported Macs (#15).
+
 ## [1.0.11] - 2026-12-13
 
 - Install and upgrade Nano from the project's Homebrew tap (#12).

@@ -19,22 +19,33 @@ final class StatsMenuBuilder {
         let coreCount = ProcessInfo.processInfo.processorCount
         cpuLabel = "CPU (\(coreCount))"
 
-        let gpuCount = StatsMenuBuilder.gpuCount()
+        let gpuCount = config.showGPU ? StatsMenuBuilder.gpuCount() : 0
         gpuLabel = gpuCount > 0 ? "GPU (\(gpuCount))" : "GPU"
     }
 
-    func buildMenu(_ menu: NSMenu) {
+    func buildMenu(_ menu: NSMenu,
+                   version: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) {
         menu.removeAllItems()
 
-        let headerItem = NSMenuItem(title: "OSX Stats Nano", action: nil, keyEquivalent: "")
-        headerItem.isEnabled = true
-        headerItem.attributedTitle = NSAttributedString(
+        let header = NSMutableAttributedString(
             string: "OSX Stats Nano",
             attributes: [
                 .font: NSFont.boldSystemFont(ofSize: 13),
                 .foregroundColor: NSColor.labelColor,
             ]
         )
+        if let version = version?.trimmingCharacters(in: .whitespacesAndNewlines), !version.isEmpty {
+            header.append(NSAttributedString(
+                string: "  v\(version)",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: 11),
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                ]
+            ))
+        }
+        let headerItem = NSMenuItem(title: header.string, action: nil, keyEquivalent: "")
+        headerItem.isEnabled = true
+        headerItem.attributedTitle = header
         menu.addItem(headerItem)
         menu.addItem(NSMenuItem.separator())
 
@@ -85,11 +96,14 @@ final class StatsMenuBuilder {
         return item
     }
 
-    private func updateItem(_ item: NSMenuItem?, label: String, value: String) {
+    private func updateItem(_ item: NSMenuItem?, label: String, value: @autoclosure () -> String) {
         guard let item else { return }
+        let value = value()
+        let prefix = label + "    "
+        guard item.title != prefix + value else { return }
         let attrStr = NSMutableAttributedString()
         attrStr.append(NSAttributedString(
-            string: "\(label)    ",
+            string: prefix,
             attributes: [
                 .font: NSFont.systemFont(ofSize: 13, weight: .medium),
                 .foregroundColor: NSColor.labelColor,

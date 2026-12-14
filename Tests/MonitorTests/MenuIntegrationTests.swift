@@ -4,9 +4,74 @@ import XCTest
 
 @MainActor
 final class MenuIntegrationTests: XCTestCase {
-    private func sample(gpu: Double = 65, down: UInt64 = 1024) -> StatsSnapshot {
-        StatsSnapshot(cpu: 25, memory: MemoryStats(totalBytes: 8 << 30, usedBytes: 4 << 30),
-                      gpu: gpu, network: NetworkThroughput(bytesInPerSec: down, bytesOutPerSec: 4096))
+    private func sample(cpu: Double = 25, used: UInt64 = 4 << 30, gpu: Double = 65,
+                        down: UInt64 = 1024, up: UInt64 = 4096) -> StatsSnapshot {
+        StatsSnapshot(cpu: cpu, memory: MemoryStats(totalBytes: 8 << 30, usedBytes: used),
+                      gpu: gpu, network: NetworkThroughput(bytesInPerSec: down, bytesOutPerSec: up))
+    }
+
+    func testMenuHeaderShowsVersionAndSurvivesUpdates() throws {
+        _ = NSApplication.shared
+        let builder = StatsMenuBuilder(config: AppConfig())
+        let menu = NSMenu()
+        builder.buildMenu(menu, version: "2.3.45")
+        builder.update(snapshot: sample())
+
+        let item = try XCTUnwrap(menu.items.first)
+        let title = try XCTUnwrap(item.attributedTitle)
+        XCTAssertEqual(title.string, "OSX Stats Nano  v2.3.45")
+        XCTAssertEqual(item.title, title.string)
+        XCTAssertTrue(menu.items[1].isSeparatorItem)
+        let nameFont = try XCTUnwrap(title.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+        let versionFont = try XCTUnwrap(title.attribute(.font, at: title.length - 1, effectiveRange: nil) as? NSFont)
+        XCTAssertLessThan(versionFont.pointSize, nameFont.pointSize)
+    }
+
+    func testMenuHeaderOmitsMissingVersion() {
+        _ = NSApplication.shared
+        let builder = StatsMenuBuilder(config: AppConfig())
+        let menu = NSMenu()
+        for version in [nil, "", "  "] as [String?] {
+            builder.buildMenu(menu, version: version)
+            XCTAssertEqual(menu.items.first?.attributedTitle?.string, "OSX Stats Nano")
+        }
+    }
+
+    func testFirstMenuRequestBuildsRowsOnceWithWorkingQuitTarget() throws {
+        _ = NSApplication.shared
+        let delegate = AppDelegate()
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.delegate = delegate
+        XCTAssertEqual(menu.numberOfItems, 0)
+        delegate.menuNeedsUpdate(menu)
+
+        let items = menu.items
+        XCTAssertTrue(items.first?.title.hasPrefix("OSX Stats Nano") == true)
+        XCTAssertTrue(items.contains { $0.title.hasPrefix("CPU") && $0.title.contains("%") })
+        XCTAssertFalse(items.contains { $0.title.contains("—") })
+        let quit = try XCTUnwrap(items.last)
+        XCTAssertEqual(quit.title, "Quit")
+        XCTAssertTrue(quit.target === delegate)
+        XCTAssertEqual(quit.action, NSSelectorFromString("quit"))
+        delegate.menuWillOpen(menu)
+        delegate.menuDidClose(menu)
+        delegate.menuNeedsUpdate(menu)
+        XCTAssertEqual(menu.items, items)
+    }
+
+    func testMenuOnlyReplacesChangedLabels() throws {
+        _ = NSApplication.shared
+        let menu = NSMenu()
+        let builder = StatsMenuBuilder(config: AppConfig())
+        builder.buildMenu(menu)
+        builder.update(snapshot: sample())
+        let down = try XCTUnwrap(menu.items.first { $0.title.hasPrefix("Down") })
+        let up = try XCTUnwrap(menu.items.first { $0.title.hasPrefix("Up") })
+        let original = try XCTUnwrap(up.attributedTitle)
+        builder.update(snapshot: sample(down: 2 << 20))
+        XCTAssertTrue(down.title.contains("2.0 MB/s"))
+        XCTAssertTrue(up.attributedTitle === original)
     }
 
     func testConfigControlsLiveMenuAndPreservesItems() throws {
@@ -38,6 +103,64 @@ final class MenuIntegrationTests: XCTestCase {
         XCTAssertEqual(menu.items.filter { !$0.isSeparatorItem }, rows)
     }
 
+    func testOnlyVisibleChangesRequireAStatusBarUpdate() {
+        _ = NSApplication.shared
+        let view = StatusBarView()
+        let rate: UInt64 = 10 << 20
+        let first = sample(down: rate + 10_000)
+        let jitter = sample(down: rate + 40_000)
+        XCTAssertTrue(jitter.isDifferent(from: first)) // Passes the poller's raw threshold.
+        XCTAssertTrue(view.update(first))
+        XCTAssertFalse(view.update(jitter)) // Both labels read 10.0 MB/s.
+        XCTAssertTrue(view.update(sample(down: rate + 60_000)))
+        XCTAssertTrue(view.update(sample(down: rate + 60_000, up: 8192)))
+    }
+
+    func testNetworkRoundingNeverHidesPercentageChanges() {
+        _ = NSApplication.shared
+        let rate: UInt64 = 10 << 20
+        let view = StatusBarView()
+        XCTAssertTrue(view.update(sample(down: rate)))
+        for changed in [sample(cpu: 25.1, down: rate), sample(used: 5 << 30, down: rate),
+                        sample(gpu: 66, down: rate), sample(gpu: -1, down: rate)] {
+            XCTAssertTrue(view.update(changed))
+            XCTAssertTrue(view.update(sample(down: rate)))
+        }
+    }
+
+    func testHiddenValuesDoNotInvalidateTheBar() {
+        _ = NSApplication.shared
+        var config = AppConfig()
+        config.showGPU = false
+        config.showNetwork = false
+        let view = StatusBarView(config: config)
+        XCTAssertTrue(view.update(sample()))
+        XCTAssertFalse(view.update(sample(gpu: -1, down: 10 << 20)))
+    }
+
+    func testScreenSleepDefersLayoutAndWakeUsesLatestSample() {
+        _ = NSApplication.shared
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        defer { NSStatusBar.system.removeStatusItem(item) }
+        let controller = StatusBarController(statusItem: item)
+        controller.display(sample())
+        let fullWidth = item.length
+        XCTAssertGreaterThan(fullWidth, 0)
+
+        controller.setScreensAsleep(true)
+        controller.display(sample(gpu: 10))
+        controller.setScreensAsleep(true)
+        controller.display(sample(gpu: -1))
+        XCTAssertEqual(item.length, fullWidth)
+        XCTAssertEqual(controller.snapshot.gpu, -1)
+
+        controller.setScreensAsleep(false)
+        XCTAssertLessThan(item.length, fullWidth)
+        controller.setScreensAsleep(false)
+        controller.display(sample())
+        XCTAssertEqual(item.length, fullWidth)
+    }
+
     func testWidgetsRedrawAndRestoreWidthAcrossGPUChanges() throws {
         _ = NSApplication.shared
         for style in ["circle", "bar", "vbar"] {
@@ -64,12 +187,48 @@ final class MenuIntegrationTests: XCTestCase {
         }
     }
 
+    func testNetworkRowsTrackEachDirectionAndResetToZero() {
+        _ = NSApplication.shared
+        var config = AppConfig()
+        config.showCPU = false
+        config.showMemory = false
+        config.showGPU = false
+        let view = StatusBarView(config: config)
+        func pixels(_ down: UInt64, _ up: UInt64) -> Data {
+            render(view, StatsSnapshot(cpu: 0, memory: sample().memory, gpu: -1,
+                                       network: NetworkThroughput(bytesInPerSec: down, bytesOutPerSec: up)))
+        }
+        let idle = pixels(0, 0)
+        let download = pixels(1024, 0)
+        let both = pixels(1024, 2 << 20)
+        XCTAssertNotEqual(idle, download)
+        XCTAssertNotEqual(download, both)
+        XCTAssertEqual(both, pixels(1024, 2 << 20))
+        XCTAssertEqual(download, pixels(1024, 0))
+        XCTAssertEqual(idle, pixels(0, 0))
+    }
+
+    func testReusedViewMatchesFreshRenderAcrossAppearanceAndScaleChanges() throws {
+        _ = NSApplication.shared
+        let view = StatusBarView()
+        for name in [NSAppearance.Name.aqua, .darkAqua, .aqua] {
+            let appearance = try XCTUnwrap(NSAppearance(named: name))
+            view.appearance = appearance
+            appearance.performAsCurrentDrawingAppearance {
+                for scale in [1, 2, 1] {
+                    let fresh = StatusBarView()
+                    fresh.appearance = appearance
+                    XCTAssertEqual(render(view, sample(), scale: scale), render(fresh, sample(), scale: scale))
+                }
+            }
+        }
+    }
+
     // Compare pixels within this run, avoiding OS-specific font or symbol fixtures.
-    private func render(_ view: StatusBarView, _ snapshot: StatsSnapshot) -> Data {
-        view.snapshot = snapshot
-        view.rebuildWidgets()
+    private func render(_ view: StatusBarView, _ snapshot: StatsSnapshot, scale: Int = 2) -> Data {
+        view.update(snapshot)
         view.frame = NSRect(x: 0, y: 0, width: view.cachedWidth, height: 22)
-        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 560, pixelsHigh: 44,
+        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 280 * scale, pixelsHigh: 22 * scale,
                                       bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
                                       isPlanar: false, colorSpaceName: .deviceRGB,
                                       bytesPerRow: 0, bitsPerPixel: 0)!

@@ -5,9 +5,20 @@
 
 // CPU counters use Mach ticks (not nanoseconds on Apple silicon).
 int usage(int pid, double *out) {
+    // Older kernels and some virtual Macs only expose the original counters.
+#if defined(RUSAGE_INFO_V6)
+    struct rusage_info_v6 r = {0};
+    int status = proc_pid_rusage(pid, RUSAGE_INFO_V6, (rusage_info_t *)&r);
+    if (status && errno == EINVAL)
+        status = proc_pid_rusage(pid, RUSAGE_INFO_V4, (rusage_info_t *)&r);
+    if (status) return errno;
+    out[8] = r.ri_energy_nj;
+#else
     struct rusage_info_v4 r;
-    mach_timebase_info_data_t tb;
     if (proc_pid_rusage(pid, RUSAGE_INFO_V4, (rusage_info_t *)&r)) return errno;
+    out[8] = 0;
+#endif
+    mach_timebase_info_data_t tb;
     if (mach_timebase_info(&tb) != KERN_SUCCESS) return EINVAL;
 
     out[0] = r.ri_proc_start_abstime;

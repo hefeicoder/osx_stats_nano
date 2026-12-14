@@ -114,7 +114,10 @@ and repeat at least three times before claiming a small win. Read stdout as JSON
 save the full report with `--out`. Exit 0 means pass, 1 means a budget violation, and
 2 means an invalid run. Check the tests and visual output before accepting any change.
 
-GitHub Actions reports two independent checks on each PR.
+GitHub Actions reports two independent checks on each PR. PR and release checks
+run one trial per scenario. For repeated measurements on a hosted Mac, use
+**Actions → Nano CI → Run workflow** and choose one, three or five trials.
+Manual runs check the selected revision against absolute budgets.
 
 - **Nano functional tests** runs Swift unit and AppKit integration tests, builds
   the release without the probe, and tests the Python sampler. Coverage includes

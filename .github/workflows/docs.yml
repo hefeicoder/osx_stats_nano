@@ -3,6 +3,7 @@ name: Documentation
 on:
   pull_request:
     paths:
+      - 'README.md'
       - 'docs/site/**'
       - 'docs/benchmarks/**'
       - 'tools/perf/measure.py'

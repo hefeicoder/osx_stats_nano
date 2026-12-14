@@ -19,6 +19,8 @@ jobs:
 
   release:
     needs: checks
+    outputs:
+      formula_sha: ${{ steps.publish.outputs.formula_sha }}
     runs-on: macos-26
     timeout-minutes: 15
     env:
@@ -49,7 +51,59 @@ jobs:
           fi
           brew install --build-from-source hefeicoder/nano/osx-stats-nano
           brew test hefeicoder/nano/osx-stats-nano
-      - name: Publish the DMG and update the Homebrew tap on main
+      - name: Publish the DMG and update the formula on main
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/release/release.py publish
+        run: |
+          python3 tools/release/release.py publish
+          echo "formula_sha=$(git hash-object Formula/osx-stats-nano.rb)" >> "$GITHUB_OUTPUT"
+
+  sync-tap:
+    name: Sync and test Homebrew
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      TAP: hefeicoder/homebrew-tap
+    steps:
+      - name: Start the tap workflow and wait for its macOS install test
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Set HOMEBREW_TAP_TOKEN in Nano's Actions secrets and rerun this job. The tap also checks every four hours."
+            exit 1
+          fi
+
+          # The dispatch response identifies this run even if a scheduled check starts too.
+          run_id=$(gh api --method POST "repos/$TAP/actions/workflows/nano.yml/dispatches" \
+            -H "X-GitHub-Api-Version: 2026-03-10" -f ref=main --jq '.workflow_run_id')
+          [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "::error::Missing tap run ID"; exit 1; }
+          url="https://github.com/$TAP/actions/runs/$run_id"
+          echo "Tap workflow $url"
+          echo "[Homebrew install test]($url)" >> "$GITHUB_STEP_SUMMARY"
+
+          # gh run watch cannot authenticate with fine-grained tokens.
+          while true; do
+            result=$(gh api "repos/$TAP/actions/runs/$run_id" --jq '.conclusion // "pending"')
+            case "$result" in
+              success) break ;;
+              pending) sleep 15 ;;
+              *) echo "::error::Tap workflow ended with $result. See $url"; exit 1 ;;
+            esac
+          done
+      - name: Verify the tap published the tested formula
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ needs.release.outputs.formula_sha }}
+        shell: bash
+        run: |
+          actual=$(gh api "repos/$TAP/contents/Formula/osx-stats-nano.rb?ref=main" --jq .sha)
+          if [[ -z "$EXPECTED_SHA" || "$actual" != "$EXPECTED_SHA" ]]; then
+            echo "::error::The tap formula ($actual) differs from the tested release ($EXPECTED_SHA)."
+            exit 1
+          fi

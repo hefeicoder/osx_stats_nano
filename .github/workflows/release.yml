@@ -75,7 +75,7 @@ jobs:
         shell: bash
         run: |
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::error::Set HOMEBREW_TAP_TOKEN in Nano's Actions secrets and rerun this job. The tap also checks every four hours."
+            echo "::error::Set HOMEBREW_TAP_TOKEN in Nano's Actions secrets and rerun this job. The tap also checks daily at 08:23 UTC."
             exit 1
           fi
 

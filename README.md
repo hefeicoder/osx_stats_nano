@@ -193,7 +193,7 @@ If a step fails, check [the workflow run](https://github.com/hefeicoder/osx_stat
 
 After publication, **Sync and test Homebrew** triggers [Publish and test Nano](https://github.com/hefeicoder/homebrew-tap/actions/workflows/nano.yml) in the [distribution tap](https://github.com/hefeicoder/homebrew-tap). The tap verifies the release tag, checksum and formula, then installs and tests Nano on a fresh Mac. The release job waits for that run and checks that the published formula matches the one tested here.
 
-For automatic sync, store a fine-grained token as `HOMEBREW_TAP_TOKEN` in this repository’s [Actions secrets](https://github.com/hefeicoder/osx_stats_nano/settings/secrets/actions). Limit it to `hefeicoder/homebrew-tap` with **Actions** set to **Read and write**. If sync fails, fix the issue and rerun only the sync job. The tap also checks every four hours and supports manual runs.
+For automatic sync, store a fine-grained token as `HOMEBREW_TAP_TOKEN` in this repository’s [Actions secrets](https://github.com/hefeicoder/osx_stats_nano/settings/secrets/actions). Limit it to `hefeicoder/homebrew-tap` with **Actions** set to **Read and write**. If sync fails, fix the issue and rerun only the sync job. The tap also checks daily at 08:23 UTC and supports manual runs.
 
 ## License
 

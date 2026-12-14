@@ -1,6 +1,6 @@
 import unittest
 
-from measure import FIELDS, failures, measure, parse_targets, summarize
+from measure import FIELDS, check_redraw, failures, measure, parse_targets, summarize
 
 
 def row(t, memory):
@@ -9,6 +9,15 @@ def row(t, memory):
 
 
 class MetricsTests(unittest.TestCase):
+    def test_redraw_excludes_warmup_and_checks_input_and_rendering_separately(self):
+        initial = [5, 150, 1, 0, 300]
+        self.assertEqual(check_redraw(initial, [20, 600, 1, 0, 1200], 30),
+                         {"updates": 900, "draws": 450})
+        with self.assertRaisesRegex(RuntimeError, "insufficient redraws.*435 draws"):
+            check_redraw(initial, [21, 585, 1, 0, 1200], 30)
+        with self.assertRaisesRegex(RuntimeError, "insufficient synthetic updates"):
+            check_redraw(initial, [20, 850, 1, 0, 900], 30)
+
     def test_time_normalization_and_growth_resist_one_spike(self):
         rows = [row(2*i, v) for i, v in enumerate([11, 10, 10, 12, 11, 11, 11, 11, 11, 12, 90, 12])]
         summary = summarize(rows)

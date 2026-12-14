@@ -42,6 +42,11 @@ For a longer check, use `--duration 3600` with the same warmup.
 | redraw | A timer also feeds changing snapshots to the real menu bar view at 30 Hz. This tests rendering under load. |
 | wake | Once per second the test posts a wake notification inside its own process. This exercises the poller restart path. It does not put the computer to sleep or reconnect displays. |
 
+The redraw probe uses a strict dispatch timer on the main queue. It reports the
+number of updates it delivered and actual AppKit draws separately in `redraw_window`,
+excluding warmup. AppKit can combine updates into a single draw. The stress run
+requires at least 24 updates and 15 draws per second on average.
+
 All scenarios require live polling, a rendered item and exactly one status item creation.
 The stress tests also check that redraws or wake events continue. An invisible menu bar,
 sleep, an overloaded runner or a vanished process can invalidate the measurement.

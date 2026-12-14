@@ -108,7 +108,7 @@ def failures(metrics, limits, base=None):
 
 
 def progress(proc, previous):
-    # At most one short line per poll. Drain continuously during long runs.
+    # The redraw probe also reports between polls. Drain throughout long runs.
     data = proc.stdout.read()
     if proc.poll() is not None:
         raise RuntimeError(f"Nano exited with {proc.returncode}")
@@ -117,11 +117,24 @@ def progress(proc, previous):
     return previous
 
 
+def check_redraw(initial, counts, duration):
+    draws = counts[1] - initial[1]
+    updates = counts[4] - initial[4]
+    detail = (f"{updates} updates, {draws} draws in {duration}s "
+              f"({updates/duration:.1f} updates/s, {draws/duration:.1f} draws/s)")
+    print(f"Redraw workload: {detail}", file=sys.stderr, flush=True)
+    if updates < duration * 24:
+        raise RuntimeError(f"insufficient synthetic updates: {detail}")
+    if draws < duration * 15:
+        raise RuntimeError(f"insufficient redraws: {detail}")
+    return {"updates": updates, "draws": draws}
+
+
 def exercise(binary, scenario, read, warmup, duration):
     with subprocess.Popen([binary, "--" + scenario], stdout=subprocess.PIPE, bufsize=0) as proc:
         try:
             os.set_blocking(proc.stdout.fileno(), False)
-            counts = [0, 0, 0, 0]
+            counts = [0, 0, 0, 0, 0]
             for _ in range(warmup):
                 time.sleep(1)
                 counts = progress(proc, counts)
@@ -138,11 +151,10 @@ def exercise(binary, scenario, read, warmup, duration):
                 counts = current
 
             parts = measure(read, {"nano": [proc.pid]}, duration, heartbeat)["nano"]
-            ticks, draws, creations, wakes = counts
+            ticks, draws, creations, wakes, _ = counts
             if ticks - initial[0] < duration * 0.35 or draws < 1:
                 raise RuntimeError(f"poller or status item inactive: {counts}")
-            if scenario == "redraw" and draws - initial[1] < duration * 15:
-                raise RuntimeError(f"insufficient redraws: {counts}")
+            workload = check_redraw(initial, counts, duration) if scenario == "redraw" else None
             if scenario == "wake" and wakes - initial[3] < duration * 0.75:
                 raise RuntimeError(f"insufficient simulated wakes: {counts}")
             if creations != 1:
@@ -150,7 +162,7 @@ def exercise(binary, scenario, read, warmup, duration):
             metrics = summarize(parts)
             metrics["lifetime_peak_mib"] = parts[-1]["lifetime_peak_mib"]
             return {"metrics": metrics, "samples": parts, "polls": ticks, "draws": draws,
-                    "status_items": creations, "simulated_wakes": wakes}
+                    "status_items": creations, "simulated_wakes": wakes, "redraw_window": workload}
         finally:
             if proc.poll() is None:
                 proc.terminate()

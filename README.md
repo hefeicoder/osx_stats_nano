@@ -2,7 +2,7 @@
 
 # OSX Stats Nano
 
-An ultra-lightweight macOS menu bar monitor for CPU, memory, GPU and network activity. Free and open source, built with Swift and AppKit.
+An ultra-lightweight macOS menu bar system monitor for CPU, RAM, GPU and network speed. Free and open source, built with Swift and AppKit.
 
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
 ![Swift 5.9](https://img.shields.io/badge/Swift-5.9-orange)

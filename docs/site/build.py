@@ -23,12 +23,14 @@ RAW = SITE.parent / "benchmarks" / f"nano-v{NANO}-stats-v{STATS}.csv"
 
 # URL path, source, navigation label, page title, search description.
 PAGES = [
-    ("", "index", "Overview", "Ultra-Lightweight Mac Menu Bar Monitor | OSX Stats Nano",
-     "Monitor CPU, memory, GPU and network speeds in your macOS menu bar. Free, open source and built with Swift and AppKit. Install with Homebrew or a DMG."),
-    ("compare/stats/", "compare", "Nano vs. Stats", "OSX Stats Nano vs. Stats | Mac Menu Bar Monitors",
+    ("", "index", "Overview", "Ultra-Lightweight Mac Menu Bar System Monitor | OSX Stats Nano",
+     "Monitor CPU, RAM, GPU and network speed in your Mac menu bar. Free and open source. "
+     "Nano used $cpu_value of one CPU core and $mem_value in our M1 Max benchmark."),
+    ("compare/stats/", "compare", "Nano vs. Stats", "A Lightweight Stats Alternative for Mac | OSX Stats Nano",
      "Looking for a lightweight Stats alternative for Mac? Compare default widgets, refresh rates, CPU use, memory and CPU power with five paired trials on an M1 Max."),
-    ("benchmarks/", "benchmarks", "Benchmarks", "Mac System Monitor Benchmarks | OSX Stats Nano",
-     "Explore five paired measurements of Nano and Stats on Apple Silicon. Check CPU, memory and CPU power per trial, download the CSV or reproduce the test."),
+    ("benchmarks/", "benchmarks", "Benchmarks", "Mac Menu Bar System Monitor Benchmarks | Nano vs. Stats",
+     "How much CPU and RAM does a Mac menu bar monitor use? Compare Nano and Stats on Apple Silicon, "
+     "see all five trials and download the raw data."),
     ("install/", "install", "Install", "Install OSX Stats Nano on macOS | Homebrew or DMG",
      "Install, launch, update or remove OSX Stats Nano on macOS 13 or later. Use Homebrew, download the disk image or build the menu bar monitor from source."),
 ]
@@ -105,6 +107,7 @@ def build():
             current = ' aria-current="page"' if url == path else ""
             links.append(f'<a href="{root}{url}"{current}>{label}</a>')
         body = Template((SITE / f"{source}.html").read_text()).substitute(common, root=root)
+        description = Template(description).substitute(common)
         html = layout.substitute(common, root=root, title=escape(title), description=escape(description),
                                  canonical=BASE + path, nav="".join(links), body=body,
                                  structured="" if path else

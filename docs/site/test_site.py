@@ -51,6 +51,7 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(page.meta["og:url"], url)
             self.assertIn("<title>" + page.meta["og:title"] + "</title>", page.source)
             self.assertTrue(page.meta["description"])
+            self.assertEqual(page.meta["description"], page.meta["og:description"])
             titles.add(page.meta["og:title"])
             descriptions.add(page.meta["description"])
         self.assertEqual(len(titles), len(self.pages))
@@ -75,8 +76,12 @@ class SiteTests(unittest.TestCase):
 
     def test_published_benchmark(self):
         self.assertEqual((OUT / RAW.name).read_bytes(), RAW.read_bytes())
+        home = self.pages[BASE]
+        body = home.source.split("<body>", 1)[1]
         for claim in ("79%", "60%", "81%", "0.41%", "13.7 MiB"):
-            self.assertIn(claim, self.pages[BASE].source)
+            self.assertIn(claim, body)
+        for claim in ("0.41%", "13.7 MiB", "M1 Max"):
+            self.assertIn(claim, home.meta["description"])
         self.assertEqual(self.pages[BASE + "benchmarks/"].tags.count("tr"), 7)
 
 

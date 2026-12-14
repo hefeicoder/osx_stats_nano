@@ -115,7 +115,7 @@ strong { color: var(--ink); font-weight: 630; }
 figcaption { position: absolute; bottom: 3.3cqw; color: #211d46; text-align: center; width: 100%; font-size: max(11px, 2.52cqw); font-weight: 550; }
 
 /* Measurements */
-.results, .features, .article { border-top: 1px solid var(--line); padding-block: 52px; }
+.results, .features, .faq, .article { border-top: 1px solid var(--line); padding-block: 52px; }
 .heading { justify-content: space-between; gap: 1.4rem; }
 .heading > a { white-space: nowrap; }
 .results p { margin-top: 12px; max-width: 54rem; }
@@ -136,8 +136,17 @@ figcaption { position: absolute; bottom: 3.3cqw; color: #211d46; text-align: cen
 .results .note { font-size: 14px; max-width: none; }
 .results > a { display: inline-block; margin-top: 15px; }
 .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7%; }
-.features h2, .article h2 { font-size: clamp(26px, 2.8vw, 33px); }
+.features h2, .faq h2, .article h2 { font-size: clamp(26px, 2.8vw, 33px); }
 .features p { margin-block: 14px; }
+.faq { display: grid; grid-template-columns: 1fr 2fr; gap: 7%; }
+.faq details + details { border-top: 1px solid var(--line); }
+.faq summary {
+  cursor: pointer; padding-block: 18px; font-size: 18px; font-weight: 600;
+  list-style-position: outside; margin-left: 1.15em;
+}
+.faq summary::marker { color: var(--link); }
+.faq summary:hover { color: var(--link); }
+.faq p { margin: 0 0 20px 1.3em; max-width: 42rem; }
 footer { border-top: 1px solid var(--line); color: var(--muted); }
 footer .wrap { flex-wrap: wrap; gap: 12px 26px; padding-block: 32px; font-size: 14px; }
 footer span { margin-right: auto; font-weight: 600; }
@@ -188,7 +197,7 @@ tbody tr:last-child > * { border-bottom: 0; }
   .top { flex-wrap: wrap; gap: 6px; padding-top: 15px; }
   nav { order: 3; flex-basis: 100%; justify-content: space-between; gap: 7px; }
   nav a { padding-block: 13px; font-size: 14px; }
-  .hero, .features, .charts { grid-template-columns: 1fr; gap: 32px; }
+  .hero, .features, .faq, .charts { grid-template-columns: 1fr; gap: 32px; }
   .hero { padding-block: 44px; }
   .hero h1 { font-size: clamp(28px, 9vw, 46px); }
   .desktop { width: min(100%, 530px); justify-self: center; }
@@ -197,7 +206,7 @@ tbody tr:last-child > * { border-bottom: 0; }
   .heading { align-items: flex-start; flex-direction: column; gap: 12px; }
   .metric { padding: 0; border: 0; }
   .metric h3 { font-size: 18px; margin-bottom: 12px; }
-  .results, .features, .article, .intro { padding-block: 38px; }
+  .results, .features, .faq, .article, .intro { padding-block: 38px; }
   footer span { flex-basis: 100%; }
 }
 @media (max-width: 460px) {

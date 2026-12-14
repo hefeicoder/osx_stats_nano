@@ -32,6 +32,13 @@ nav a { display: grid; align-items: center; border-bottom: 2px solid transparent
 .top nav a:hover, .top nav [aria-current] { color: var(--link); text-decoration: none; }
 nav [aria-current] { border-color: var(--link); }
 .github { gap: 7px; }
+.languages {
+  display: flex; gap: 14px; align-items: center; white-space: nowrap;
+  border-left: 1px solid var(--line); padding-left: 24px; font-size: 14px;
+}
+.languages a { color: var(--muted); padding-block: 5px; }
+.languages [aria-current] { color: var(--link); font-weight: 650; }
+.top:has(.languages) { gap: clamp(16px, 2vw, 28px); }
 .hero { display: grid; grid-template-columns: 1.06fr 1fr; gap: 5%; align-items: center; padding-block: clamp(56px, 5vw, 76px); }
 .eyebrow { color: var(--link); font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .092em; margin-bottom: 18px; }
 .eyebrow span { margin-inline: 4px; }
@@ -54,10 +61,16 @@ strong { color: var(--ink); font-weight: 630; }
 .button:hover { text-decoration: none; background: var(--subtle); }
 .primary { background: #1260d5; color: white; border-color: #105bc8; box-shadow: 0 3px 6px #105bc825; }
 .primary:hover { background: #0d4eaf; }
+html:is(:lang(zh), :lang(ja)) :is(h1, h2) { line-height: 1.25; letter-spacing: 0; }
+html:is(:lang(zh), :lang(ja)) p { line-height: 1.7; }
+.hero h1:is(:lang(zh), :lang(ja)) { word-break: keep-all; overflow-wrap: anywhere; }
+.hero h1:lang(ja) { font-size: min(3.85vw, 49px); }
+.hero .lead a { white-space: nowrap; }
 
 /* A sample menu, scaled to its container and usable without JavaScript. */
 .desktop {
   container-type: inline-size; position: relative; isolation: isolate; overflow: hidden;
+  width: 100%; min-width: 0;
   border-radius: 24px; aspect-ratio: 1.28; min-height: 304px; background:
     radial-gradient(110% 125% at 2% 116%, #ffc5a6 5%, #ff8798 24%, transparent 58%),
     radial-gradient(109% 127% at 102% 105%, #6c39ac, #8952e8 33%, transparent 77%),
@@ -222,6 +235,11 @@ tbody tr:last-child > * { border-bottom: 0; }
   #homebrew pre:has(button) code { padding: 0 5rem 0 0; }
   #homebrew pre button { top: 50%; transform: translateY(-50%); }
 }
+@media (max-width: 1080px) {
+  .top:has(.languages) { flex-wrap: wrap; gap: 6px 18px; padding-top: 15px; }
+  .top:has(.languages) nav { order: 3; flex-basis: 100%; justify-content: space-between; gap: 7px; }
+  .top:has(.languages) nav a { padding-block: 13px; }
+}
 @media (max-width: 990px) {
   .top { gap: 26px; }
   .hero h1 { font-size: 4.35vw; }
@@ -241,6 +259,7 @@ tbody tr:last-child > * { border-bottom: 0; }
   .hero, .layout-comparison, .faq, .charts { grid-template-columns: 1fr; gap: 32px; }
   .hero { padding-block: 44px; }
   .hero h1 { font-size: clamp(28px, 9vw, 46px); }
+  .hero h1:lang(ja) { font-size: min(7.9vw, 43px); }
   .desktop { width: min(100%, 530px); justify-self: center; }
   .hero .lead { max-width: none; }
   .hero .actions { gap: 12px; }
@@ -249,6 +268,14 @@ tbody tr:last-child > * { border-bottom: 0; }
   .metric h3 { font-size: 18px; margin-bottom: 12px; }
   .results, .layout-comparison, .faq, .article, .intro { padding-block: 38px; }
   footer span { flex-basis: 100%; }
+}
+@media (max-width: 590px) {
+  .top:has(.languages) { gap: 6px 12px; }
+  .top:has(.languages) .github { font-size: 0; gap: 0; }
+  .languages { font-size: 13px; gap: 10px; padding: 0; border: 0; }
+  .languages a { padding-block: 8px; }
+  .languages [aria-current] { display: none; }
+  .hero:lang(ja) .button { flex-basis: 100%; }
 }
 @media (max-width: 460px) {
   .brand { font-size: 18px; }
@@ -261,6 +288,10 @@ tbody tr:last-child > * { border-bottom: 0; }
   th, td { padding: 9px; }
 }
 @media (max-width: 365px) {
+  .top:has(.languages) { column-gap: 8px; }
+  .top:has(.languages) .brand { font-size: 16px; gap: 6px; }
+  .top:has(.languages) .brand img { width: 26px; height: auto; }
+  .languages { font-size: 12px; gap: 8px; }
   nav a { font-size: 12px; }
   .hero .button { flex-basis: 100%; }
 }

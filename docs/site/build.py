@@ -2,6 +2,7 @@
 import csv
 import json
 import math
+import re
 import shutil
 import statistics
 import sys
@@ -21,17 +22,15 @@ REPO = "https://github.com/hefeicoder/osx_stats_nano"
 NANO, STATS = "1.0.12", "3.1.4"  # Measured versions, independent of the latest release.
 RAW = SITE.parent / "benchmarks" / f"nano-v{NANO}-stats-v{STATS}.csv"
 
-# URL path, source, navigation label, page title, search description.
-PAGES = [
-    ("", "index", "Overview", "Ultra-Lightweight Mac Menu Bar System Monitor | OSX Stats Nano",
-     "Monitor CPU, RAM, GPU and network speed in your Mac menu bar. Free and open source. "
-     "Nano used $cpu_value of one CPU core and $mem_value in our M1 Max benchmark."),
-    ("compare/stats/", "compare", "Nano vs. Stats", "A Lightweight Stats Alternative for Mac | OSX Stats Nano",
+# Only the homepage has translated versions. All other paths stay in English.
+HOMES = {"en": "", "zh-CN": "zh/", "ja": "ja/"}
+GUIDES = [
+    ("compare/stats/", "compare", "A Lightweight Stats Alternative for Mac | OSX Stats Nano",
      "Looking for a lightweight Stats alternative for Mac? Compare default widgets, refresh rates, CPU use, memory and CPU power with five paired trials on an M1 Max."),
-    ("benchmarks/", "benchmarks", "Benchmarks", "Mac Menu Bar System Monitor Benchmarks | Nano vs. Stats",
+    ("benchmarks/", "benchmarks", "Mac Menu Bar System Monitor Benchmarks | Nano vs. Stats",
      "How much CPU and RAM does a Mac menu bar monitor use? Compare Nano and Stats on Apple Silicon, "
      "see all five trials and download the raw data."),
-    ("install/", "install", "Install", "Install OSX Stats Nano on macOS | Homebrew or DMG",
+    ("install/", "install", "Install OSX Stats Nano on macOS | Homebrew or DMG",
      "Install OSX Stats Nano on macOS 13 or later with one Homebrew command or a DMG. Learn how to launch, update and uninstall Nano."),
 ]
 
@@ -59,17 +58,17 @@ def measurements():
                 raise ValueError(f"Missing power measurements for {a} in trial {i}")
             trials[a, i] = metrics
 
-    metrics = [("cpu", "cpu_percent", "CPU", "%"), ("mem", "footprint_mib", "Memory", " MiB"),
-               ("power", "cpu_power_mw", "CPU power", " mW")]
+    metrics = [("cpu", "cpu_percent", "%"), ("mem", "footprint_mib", " MiB"),
+               ("power", "cpu_power_mw", " mW")]
     data = {}
     charts = []
-    for name, key, label, unit in metrics:
+    for name, key, unit in metrics:
         nano, stats = (statistics.median(trials[a, i][key] for i in numbers) for a in apps)
         if not (math.isfinite(stats) and stats > 0):
-            raise ValueError(f"Invalid reference value for {label}")
+            raise ValueError(f"Invalid reference value for {key}")
         ratio = 100 * nano / stats
         if not 0 < ratio < 100:
-            raise ValueError(f"Review the reduction claim for {label}")
+            raise ValueError(f"Review the reduction claim for {key}")
         data[name] = f"{100 - ratio:.0f}%"
         data[name + "_value"] = f"{nano:.{1 if name == 'mem' else 2}f}{unit}"
         bars = "".join(
@@ -77,16 +76,68 @@ def measurements():
             f'<b>{value:.3f}{unit}</b></div>'
             for a, width, value in (("Nano", ratio, nano), ("Stats", 100, stats))
         )
-        adjective = "lower" if name == "power" else "less"
-        charts.append(f'<section class="metric {name}"><h3><strong>{data[name]}</strong> '
-                      f'{adjective} {label if name != "mem" else "memory"}</h3>{bars}</section>')
-    data["charts"] = "".join(charts)
+        charts.append(f'<section class="metric {name}"><h3>$chart_{name}</h3>{bars}</section>')
+    data["charts"] = Template("".join(charts))
     data["rows"] = "".join(
         f'<tr><th scope="row">{i}</th><td>{"Nano" if i % 2 else "Stats"}</td>' +
-        "".join(f"<td>{trials[a, i][key]:.3f}</td>" for _, key, _, _ in metrics for a in apps) + "</tr>"
+        "".join(f"<td>{trials[a, i][key]:.3f}</td>" for _, key, _ in metrics for a in apps) + "</tr>"
         for i in numbers
     )
     return data
+
+
+def load_locales():
+    locales = {lang: json.loads((SITE / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
+               for lang in HOMES}
+    english = locales["en"]
+
+    # Allow word order to vary, but keep measurements and link destinations intact.
+    def tokens(message):
+        return sorted(re.findall(r"\$[a-z_]+|\]\([a-z_]+\)", message))
+
+    for lang, messages in locales.items():
+        if messages.keys() != english.keys():
+            raise ValueError(f"{lang} translation keys differ: {messages.keys() ^ english.keys()}")
+        for key, text in messages.items():
+            if not text.strip() or tokens(text) != tokens(english[key]):
+                raise ValueError(f"Empty translation or mismatched placeholders in {lang}.{key}")
+    return locales
+
+
+def translate(messages, values, root):
+    """Escape localized text, allowing only **emphasis** and [links](named_target)."""
+    links = {"install": root + "install/", "advanced": root + "install/#advanced",
+             "benchmark": root + "benchmarks/", "compare": root + "compare/stats/",
+             "preview": "#layouts", "source": REPO + "/tree/main/Sources"}
+
+    def link(match):
+        label, target = match.groups()
+        return f'<a href="{links[target]}">{label}</a>'
+
+    result = {}
+    for key, message in messages.items():
+        text = escape(Template(message).substitute(values))
+        if key.endswith("_answer") or key.startswith("chart_") or key in (
+                "hero_lead", "layouts_compact", "layouts_icon"):
+            text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
+            text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, text)
+        result[key] = text
+    return result
+
+
+def language_links(locales, lang, root):
+    alternates = "".join(
+        f'\n  <link rel="alternate" hreflang="{code}" href="{BASE}{path}">'
+        for code, path in {**HOMES, "x-default": HOMES["en"]}.items())
+    choices = []
+    for code, path in HOMES.items():
+        current = ' aria-current="page"' if code == lang else ""
+        name = escape(locales[code]["language"])
+        choices.append(f'<a lang="{code}" hreflang="{code}" href="{root}{path}"{current}>{name}</a>')
+    label = escape(locales[lang]["language_menu"])
+    picker = (f'\n      <div class="languages" role="group" aria-label="{label}">'
+              + "".join(choices) + "</div>")
+    return alternates, picker
 
 
 def build():
@@ -101,27 +152,38 @@ def build():
            "operatingSystem": "macOS 13 or later", "applicationCategory": "UtilitiesApplication",
            "license": REPO + "/blob/main/LICENSE", "downloadUrl": REPO + "/releases/latest",
            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
-    for path, source, _, title, description in PAGES:
+    locales = load_locales()
+    pages = [(path, "index", lang, None, None) for lang, path in HOMES.items()]
+    pages.extend((path, source, "en", title, description) for path, source, title, description in GUIDES)
+    for path, source, lang, title, description in pages:
         root = "../" * path.count("/") or "./"
+        text = translate(locales[lang], common, root)
+        home = HOMES[lang]
         links = []
-        for url, _, label, *_ in PAGES:
+        for url, page, *_ in [(home, "index"), *GUIDES]:
             current = ' aria-current="page"' if url == path else ""
+            label = text["nav_" + page]
             links.append(f'<a href="{root}{url}"{current}>{label}</a>')
-        body = Template((SITE / f"{source}.html").read_text()).substitute(common, root=root)
-        description = Template(description).substitute(common)
-        html = layout.substitute(common, root=root, title=escape(title), description=escape(description),
-                                 canonical=BASE + path, nav="".join(links), body=body,
-                                 structured="" if path else
-                                 f'<script type="application/ld+json">{json.dumps(app)}</script>')
+        alternates = languages = structured = ""
+        if source == "index":
+            alternates, languages = language_links(locales, lang, root)
+            structured = f'<script type="application/ld+json">{json.dumps(dict(app, url=BASE + path))}</script>'
+        else:
+            text.update(title=escape(title), description=escape(description))
+        context = {**common, **text, "root": root, "charts": common["charts"].substitute(text)}
+        body = Template((SITE / f"{source}.html").read_text()).substitute(context)
+        html = layout.substitute(context, home=root + home, lang=lang, canonical=BASE + path,
+                                 alternates=alternates, languages=languages, structured=structured,
+                                 nav="".join(links), body=body)
         folder = OUT / path
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "index.html").write_text(html)
 
-    urls = "".join(f"  <url><loc>{BASE}{path}</loc></url>\n" for path, *_ in PAGES)
+    urls = "".join(f"  <url><loc>{BASE}{path}</loc></url>\n" for path, *_ in pages)
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + urls + "</urlset>\n")
-    print(f"Built {len(PAGES)} pages in {OUT}")
+    print(f"Built {len(pages)} pages in {OUT}")
 
 
 if __name__ == "__main__":

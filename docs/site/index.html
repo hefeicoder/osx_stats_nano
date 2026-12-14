@@ -1,18 +1,18 @@
 <div class="hero">
   <div>
-    <p class="eyebrow">Free &amp; open source <span>·</span> macOS 13+</p>
-    <h1>An ultra-lightweight Mac menu bar system monitor</h1>
-    <p class="lead">Track CPU, RAM, GPU and network speed at a glance. Nano used <strong>$cpu_value of one CPU core</strong> and <strong>$mem_value</strong> of memory in our <a href="${root}benchmarks/">M1 Max benchmark</a>.</p>
+    <p class="eyebrow">$price <span>·</span> macOS 13+</p>
+    <h1>$hero_title</h1>
+    <p class="lead">$hero_lead</p>
     <div class="actions">
       <a class="button primary" href="${root}install/#homebrew">
-        <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true"><path d="m3 5 5 5-5 5m7 0h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Install with Homebrew
+        <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true"><path d="m3 5 5 5-5 5m7 0h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>$homebrew
       </a>
-      <a class="button" href="${root}install/#dmg">Download DMG
+      <a class="button" href="${root}install/#dmg">$download
         <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
       </a>
     </div>
   </div>
-  <figure class="desktop" id="layouts" aria-label="Preview Nano’s four menu bar layouts with sample readings">
+  <figure class="desktop" id="layouts" aria-label="$preview_label">
     <svg class="symbols" aria-hidden="true">
       <symbol id="cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3"/></symbol>
       <symbol id="memory" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M6 18v2m4-2v2m4-2v2m4-2v2M6 9v5m4-5v5m4-5v5m4-5v5"/></symbol>
@@ -20,7 +20,7 @@
       <symbol id="net" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 9h18M3 15h18"/></symbol>
     </svg>
     <details open>
-      <summary aria-label="Toggle the sample menu">
+      <summary aria-label="$toggle_menu">
         <span class="sample" aria-hidden="true">
           <span class="rates">
             <span>↓<span>134<span class="unit"> </span>KB<span class="unit">/s</span></span></span>
@@ -32,16 +32,16 @@
         </span>
       </summary>
       <div class="panel">
-        <b>OSX Stats Nano</b> <small>Preview</small>
+        <b>OSX Stats Nano</b> <small>$preview</small>
         <hr>
         <div><svg aria-hidden="true"><use href="#cpu"/></svg>CPU (10) <span>13.1%</span></div>
-        <div><svg aria-hidden="true"><use href="#memory"/></svg>Memory <span>30.3 / 64.0 GB (47%)</span></div>
+        <div><svg aria-hidden="true"><use href="#memory"/></svg>$memory <span>30.3 / 64.0 GB (47%)</span></div>
         <div><svg aria-hidden="true"><use href="#gpu"/></svg>GPU (32) <span>13.0%</span></div>
         <hr>
-        <div><svg aria-hidden="true"><use href="#net"/></svg>Down <span>134 KB/s</span></div>
-        <div><svg aria-hidden="true"><use href="#net"/></svg>Up <span>15 KB/s</span></div>
+        <div><svg aria-hidden="true"><use href="#net"/></svg>$down <span>134 KB/s</span></div>
+        <div><svg aria-hidden="true"><use href="#net"/></svg>$up <span>15 KB/s</span></div>
         <hr>
-        <label>Layout
+        <label>$layout
           <select name="layout">
             <option value="compact" selected>Compact rings · 106 pt</option>
             <option value="mini">Mini bars · 74 pt</option>
@@ -51,61 +51,61 @@
         </label>
       </div>
     </details>
-    <figcaption>Change the layout to compare widths</figcaption>
+    <figcaption>$caption</figcaption>
   </figure>
 </div>
 
 <section class="results">
   <div class="heading">
     <div>
-      <h2>How lightweight is Nano?</h2>
-      <p>Nano $nano vs. Stats $stats on an Apple M1 Max, with each app’s defaults.</p>
+      <h2>$results_title</h2>
+      <p>$results_intro</p>
     </div>
-    <a href="${root}compare/stats/">Compare with Stats <span aria-hidden="true">→</span></a>
+    <a href="${root}compare/stats/">$compare <span aria-hidden="true">→</span></a>
   </div>
   <div class="charts">$charts</div>
-  <p class="note">Medians of five 60-second trials. CPU is a percentage of one core. The apps use different widgets and refresh rates.
-    <a href="${root}benchmarks/">Methodology</a> · <a href="${root}$raw">Raw results (CSV)</a>
+  <p class="note">$results_note
+    <a href="${root}benchmarks/">$methodology</a> · <a href="${root}$raw">$raw_data</a>
   </p>
 </section>
 
 <section class="layout-comparison" id="menu-bar-layouts">
   <div>
-    <h2>Four menu bar layouts</h2>
-    <p>The default Compact rings layout shows CPU, memory, GPU and network speeds in <strong>44% less space</strong> than Classic. Switch to Mini bars to keep all four readings visible in 74 points.</p>
-    <p>Short on space? Choose One icon for a <strong>24-point</strong> display and click it to see network speeds.</p>
-    <a href="${root}install/#configure">How to switch layouts →</a>
+    <h2>$layouts_title</h2>
+    <p>$layouts_compact</p>
+    <p>$layouts_icon</p>
+    <a href="${root}install/#configure">$layouts_guide →</a>
   </div>
   <img src="${root}layouts.png" width="816" height="348"
-       alt="Nano layouts at the same scale. Compact rings 106 pt, Mini bars 74 pt, One icon 24 pt and Classic 189 pt.">
+       alt="$layouts_alt">
 </section>
 
 <section class="faq" id="faq">
-  <h2>Frequently asked questions</h2>
+  <h2>$faq_title</h2>
   <div>
     <details>
-      <summary>How do I show CPU and RAM usage in my Mac menu bar?</summary>
-      <p><a href="${root}install/">Install and open Nano</a>. In Compact rings, the green C shows CPU usage and the orange M shows memory usage. Click Nano for percentages and the amount of RAM in use. To keep just these two rings, <a href="${root}install/#advanced">hide the GPU and network widgets</a>.</p>
+      <summary>$readings_question</summary>
+      <p>$readings_answer</p>
     </details>
     <details>
-      <summary>How do I change the menu bar layout?</summary>
-      <p>Click Nano and choose <strong>Layout</strong>. Switch between Compact rings, Mini bars, One icon and Classic without restarting. Nano remembers the layout you pick. <a href="#layouts">Try the four layouts</a>.</p>
+      <summary>$layout_question</summary>
+      <p>$layout_answer</p>
     </details>
     <details>
-      <summary>How much CPU does Nano use in the background?</summary>
-      <p>With the menu closed, Nano $nano used <strong>$cpu_value of one CPU core</strong> on an Apple M1 Max. That’s the median of five 60-second trials with the default settings. Usage varies with your Mac and refresh intervals. <a href="${root}benchmarks/">See the test setup and results</a>.</p>
+      <summary>$cpu_question</summary>
+      <p>$cpu_answer</p>
     </details>
     <details>
-      <summary>Can I see upload and download speeds in the menu bar?</summary>
-      <p>Yes. In Compact rings and Mini bars, ↓ 134KB means a download speed of 134 KB/s. The up arrow (↑) shows uploads. Classic displays the full units. In One icon, click Nano to see both speeds.</p>
+      <summary>$network_question</summary>
+      <p>$network_answer</p>
     </details>
     <details>
-      <summary>Is Nano a free alternative to iStat Menus or Stats?</summary>
-      <p>Yes. Nano is free and open source, with CPU, memory, GPU and network readings in one menu bar item. For disk usage, battery levels or hardware sensors, consider Stats. Our <a href="${root}compare/stats/">performance comparison</a> covers Nano and Stats only.</p>
+      <summary>$alternative_question</summary>
+      <p>$alternative_answer</p>
     </details>
     <details>
-      <summary>How is Nano built for macOS?</summary>
-      <p>Nano uses Swift and AppKit, has no third-party dependencies and skips redundant redraws. <a href="$repo/tree/main/Sources">Explore the source on GitHub →</a></p>
+      <summary>$source_question</summary>
+      <p>$source_answer</p>
     </details>
   </div>
 </section>

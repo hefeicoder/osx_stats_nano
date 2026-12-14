@@ -91,12 +91,49 @@ final class MenuIntegrationTests: XCTestCase {
         }
     }
 
+    func testCachedNetworkRowsTrackEachDirectionAndResetToZero() {
+        _ = NSApplication.shared
+        var config = AppConfig()
+        config.showCPU = false
+        config.showMemory = false
+        config.showGPU = false
+        let view = StatusBarView(config: config)
+        func pixels(_ down: UInt64, _ up: UInt64) -> Data {
+            render(view, StatsSnapshot(cpu: 0, memory: sample().memory, gpu: -1,
+                                       network: NetworkThroughput(bytesInPerSec: down, bytesOutPerSec: up)))
+        }
+        let idle = pixels(0, 0)
+        let download = pixels(1024, 0)
+        let both = pixels(1024, 2 << 20)
+        XCTAssertNotEqual(idle, download)
+        XCTAssertNotEqual(download, both)
+        XCTAssertEqual(both, pixels(1024, 2 << 20))
+        XCTAssertEqual(download, pixels(1024, 0))
+        XCTAssertEqual(idle, pixels(0, 0))
+    }
+
+    func testReusedViewMatchesFreshRenderAcrossAppearanceAndScaleChanges() throws {
+        _ = NSApplication.shared
+        let view = StatusBarView()
+        for name in [NSAppearance.Name.aqua, .darkAqua, .aqua] {
+            let appearance = try XCTUnwrap(NSAppearance(named: name))
+            view.appearance = appearance
+            appearance.performAsCurrentDrawingAppearance {
+                for scale in [1, 2, 1] {
+                    let fresh = StatusBarView()
+                    fresh.appearance = appearance
+                    XCTAssertEqual(render(view, sample(), scale: scale), render(fresh, sample(), scale: scale))
+                }
+            }
+        }
+    }
+
     // Compare pixels within this run, avoiding OS-specific font or symbol fixtures.
-    private func render(_ view: StatusBarView, _ snapshot: StatsSnapshot) -> Data {
+    private func render(_ view: StatusBarView, _ snapshot: StatsSnapshot, scale: Int = 2) -> Data {
         view.snapshot = snapshot
         view.rebuildWidgets()
         view.frame = NSRect(x: 0, y: 0, width: view.cachedWidth, height: 22)
-        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 560, pixelsHigh: 44,
+        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 280 * scale, pixelsHigh: 22 * scale,
                                       bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
                                       isPlanar: false, colorSpaceName: .deviceRGB,
                                       bytesPerRow: 0, bitsPerPixel: 0)!

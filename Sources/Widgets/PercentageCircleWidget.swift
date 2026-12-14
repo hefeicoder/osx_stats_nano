@@ -1,7 +1,7 @@
 import AppKit
 
 struct PercentageCircleWidget: StatusBarWidget {
-    let icon: NSImage?
+    let icon: TemplateIcon?
     let percentage: Double
     let tintColor: NSColor
     private let diameter: CGFloat = 18
@@ -17,8 +17,8 @@ struct PercentageCircleWidget: StatusBarWidget {
         var x = origin.x
 
         if let icon {
-            drawTemplateIcon(icon, in: NSRect(x: x, y: origin.y + (height - iconSize) / 2,
-                                              width: iconSize, height: iconSize), ctx: ctx)
+            icon.draw(in: NSRect(x: x, y: origin.y + (height - iconSize) / 2,
+                                 width: iconSize, height: iconSize), ctx: ctx)
             x += iconSize + gap
         }
 
@@ -46,21 +46,4 @@ struct PercentageCircleWidget: StatusBarWidget {
             ctx.setLineCap(.butt)
         }
     }
-}
-
-/// Render an SF Symbol (template image) as labelColor — adapts to dark/light menu bar.
-func drawTemplateIcon(_ icon: NSImage, in rect: NSRect, ctx: CGContext) {
-    guard let cgImage = icon.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-        icon.draw(in: rect)
-        return
-    }
-    ctx.saveGState()
-    // CGImage origin is bottom-left; flip vertically to match AppKit
-    ctx.translateBy(x: rect.minX, y: rect.maxY)
-    ctx.scaleBy(x: 1, y: -1)
-    let r = CGRect(origin: .zero, size: rect.size)
-    ctx.clip(to: r, mask: cgImage)
-    NSColor.labelColor.setFill()
-    ctx.fill(r)
-    ctx.restoreGState()
 }

@@ -44,23 +44,25 @@ final class StatusBarView: NSView {
     private let spacing: CGFloat = 8
 
     // SF Symbol icons — cached once at init, never reallocated
-    private let cpuIcon: NSImage?
-    private let memIcon: NSImage?
-    private let gpuIcon: NSImage?
+    private let cpuIcon: TemplateIcon?
+    private let memIcon: TemplateIcon?
+    private let gpuIcon: TemplateIcon?
 
     // Cached per-update to avoid recomputing in draw()
     private(set) var cachedWidth: CGFloat = 0
+    private let networkWidget: NetworkWidget?
     private var cachedWidgets: [StatusBarWidget] = []
 
     init(config: AppConfig = AppConfig()) {
         self.appConfig = config
+        networkWidget = config.showNetwork ? NetworkWidget() : nil
         let symbolConfig = NSImage.SymbolConfiguration(pointSize: 10, weight: .medium)
         cpuIcon = NSImage(systemSymbolName: config.cpuIcon, accessibilityDescription: nil)?
-            .withSymbolConfiguration(symbolConfig)
+            .withSymbolConfiguration(symbolConfig).map(TemplateIcon.init)
         memIcon = NSImage(systemSymbolName: config.memoryIcon, accessibilityDescription: nil)?
-            .withSymbolConfiguration(symbolConfig)
+            .withSymbolConfiguration(symbolConfig).map(TemplateIcon.init)
         gpuIcon = NSImage(systemSymbolName: config.gpuIcon, accessibilityDescription: nil)?
-            .withSymbolConfiguration(symbolConfig)
+            .withSymbolConfiguration(symbolConfig).map(TemplateIcon.init)
         super.init(frame: .zero)
     }
 
@@ -69,9 +71,9 @@ final class StatusBarView: NSView {
     /// Rebuild widget list and cache width. Called once per snapshot update, NOT per draw.
     func rebuildWidgets() {
         cachedWidgets.removeAll(keepingCapacity: true)
-        if appConfig.showNetwork {
-            cachedWidgets.append(NetworkWidget(down: snapshot.network.formattedIn,
-                                               up: snapshot.network.formattedOut))
+        if let networkWidget {
+            networkWidget.update(snapshot.network)
+            cachedWidgets.append(networkWidget)
         }
         if appConfig.showCPU {
             cachedWidgets.append(makeWidget(style: appConfig.cpuStyle, icon: cpuIcon,
@@ -89,7 +91,7 @@ final class StatusBarView: NSView {
         cachedWidth += CGFloat(max(0, cachedWidgets.count - 1)) * spacing
     }
 
-    private func makeWidget(style: String, icon: NSImage?, percentage: Double, color: String) -> StatusBarWidget {
+    private func makeWidget(style: String, icon: TemplateIcon?, percentage: Double, color: String) -> StatusBarWidget {
         let tint = AppConfig.color(for: color)
         switch style {
         case "bar":  return PercentageBarWidget(icon: icon, percentage: percentage, tintColor: tint)

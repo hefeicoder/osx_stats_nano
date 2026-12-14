@@ -9,6 +9,33 @@ final class MenuIntegrationTests: XCTestCase {
                       gpu: gpu, network: NetworkThroughput(bytesInPerSec: down, bytesOutPerSec: 4096))
     }
 
+    func testMenuHeaderShowsVersionAndSurvivesUpdates() throws {
+        _ = NSApplication.shared
+        let builder = StatsMenuBuilder(config: AppConfig())
+        let menu = NSMenu()
+        builder.buildMenu(menu, version: "2.3.45")
+        builder.update(snapshot: sample())
+
+        let item = try XCTUnwrap(menu.items.first)
+        let title = try XCTUnwrap(item.attributedTitle)
+        XCTAssertEqual(title.string, "OSX Stats Nano  v2.3.45")
+        XCTAssertEqual(item.title, title.string)
+        XCTAssertTrue(menu.items[1].isSeparatorItem)
+        let nameFont = try XCTUnwrap(title.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+        let versionFont = try XCTUnwrap(title.attribute(.font, at: title.length - 1, effectiveRange: nil) as? NSFont)
+        XCTAssertLessThan(versionFont.pointSize, nameFont.pointSize)
+    }
+
+    func testMenuHeaderOmitsMissingVersion() {
+        _ = NSApplication.shared
+        let builder = StatsMenuBuilder(config: AppConfig())
+        let menu = NSMenu()
+        for version in [nil, "", "  "] as [String?] {
+            builder.buildMenu(menu, version: version)
+            XCTAssertEqual(menu.items.first?.attributedTitle?.string, "OSX Stats Nano")
+        }
+    }
+
     func testConfigControlsLiveMenuAndPreservesItems() throws {
         _ = NSApplication.shared
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

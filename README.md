@@ -34,7 +34,7 @@ Click Nano in the menu bar and choose **Layout** to switch instantly. Nano remem
 
 In Compact rings and Mini bars, ↓ 17KB means a download speed of 17 KB/s. The up arrow shows uploads. Click Nano in any layout for live percentages, core counts, memory usage in GB and both network speeds. The GPU gauge appears when GPU usage is available.
 
-The layout picker requires a build newer than v1.0.13.
+The layout picker is available in Nano 1.0.14 and later.
 
 ## Feedback
 

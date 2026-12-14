@@ -181,6 +181,10 @@ tbody tr:last-child > * { border-bottom: 0; }
 .numbers tbody td:nth-child(odd) { color: var(--link); font-weight: 600; }
 .article .note { font-size: 15px; }
 
+@media (min-width: 620px) {
+  #homebrew pre:has(button) code { padding: 0 5rem 0 0; }
+  #homebrew pre button { top: 50%; transform: translateY(-50%); }
+}
 @media (max-width: 990px) {
   .top { gap: 26px; }
   .hero h1 { font-size: 4.35vw; }

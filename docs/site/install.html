@@ -1,26 +1,32 @@
 <div class="intro">
   <p class="eyebrow">macOS 13 Ventura or later</p>
   <h1>Install OSX Stats Nano</h1>
-  <p class="lead">Build locally with Homebrew or download the Mac app. Quit any running copy of Nano before installing or switching methods.</p>
+  <p class="lead">Install with one Homebrew command or download the Mac app. Quit any running copy of Nano before installing or switching methods.</p>
   <div class="actions"><a href="#homebrew">Homebrew ↓</a><a href="#dmg">Disk image ↓</a><a href="#configure">Configuration ↓</a></div>
 </div>
 <div class="article">
   <section id="homebrew">
     <h2>Install with Homebrew</h2>
     <p>You’ll need <a href="https://brew.sh/">Homebrew</a> and Swift 5.9 or newer. If the Xcode Command Line Tools are missing, run <code>xcode-select --install</code> first.</p>
-    <p>Run these commands in Terminal to add the project’s tap, build the app from source and launch it.</p>
-    <pre><code>brew tap hefeicoder/nano https://github.com/hefeicoder/osx_stats_nano.git
-brew install hefeicoder/nano/osx-stats-nano
-osx-stats-nano</code></pre>
-    <p>Look for the gauges in your menu bar. To launch Nano again, run <code>osx-stats-nano</code>. The Homebrew copy lives separately from any copy in Applications.</p>
+    <p>Run this command in Terminal. Homebrew adds the <a href="https://github.com/hefeicoder/homebrew-tap">distribution tap</a> automatically and builds Nano locally from the <a href="$repo/releases/latest">release source</a>.</p>
+    <pre><code>brew install hefeicoder/tap/osx-stats-nano</code></pre>
+    <p>Run this command to launch Nano. Look for the gauges in your menu bar.</p>
+    <pre><code>osx-stats-nano</code></pre>
+    <details id="switch-taps"><summary>Already installed from hefeicoder/nano?</summary>
+      <p>You can keep your installation and run <code>brew upgrade hefeicoder/nano/osx-stats-nano</code> after quitting Nano. Both taps follow the same releases.</p>
+      <p>Homebrew can’t install Nano from two taps at once. To switch to the new tap, quit Nano and run these commands.</p>
+      <pre><code>brew uninstall hefeicoder/nano/osx-stats-nano
+brew install hefeicoder/tap/osx-stats-nano</code></pre>
+      <p>Run <code>osx-stats-nano</code> to relaunch with your existing settings. You can then remove the old tap with <code>brew untap hefeicoder/nano</code>.</p>
+    </details>
     <details><summary>Upgrade or uninstall the Homebrew app</summary>
       <p>Quit Nano first. To upgrade and relaunch it, run the following commands.</p>
       <pre><code>brew update
-brew upgrade hefeicoder/nano/osx-stats-nano
+brew upgrade hefeicoder/tap/osx-stats-nano
 osx-stats-nano</code></pre>
-      <p>To remove the app and tap, run these commands. Your configuration file stays in place.</p>
-      <pre><code>brew uninstall hefeicoder/nano/osx-stats-nano
-brew untap hefeicoder/nano</code></pre>
+      <p>To uninstall the Homebrew copy, run this command. Your settings and any copy in Applications stay in place.</p>
+      <pre><code>brew uninstall hefeicoder/tap/osx-stats-nano</code></pre>
+      <p>If you no longer use this tap, run <code>brew untap hefeicoder/tap</code>.</p>
     </details>
   </section>
   <section id="dmg">

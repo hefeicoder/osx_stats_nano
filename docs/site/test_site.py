@@ -5,7 +5,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
 from xml.etree import ElementTree
 
-from build import BASE, OUT, RAW
+from build import BASE, OUT, RAW, ROOT
 
 
 class Page(HTMLParser):
@@ -73,6 +73,18 @@ class SiteTests(unittest.TestCase):
                         self.assertIn(target.fragment, self.pages[address].ids, ref)
                 else:
                     self.assertTrue((OUT / address[len(BASE):]).is_file(), ref)
+
+    def test_homebrew_install(self):
+        readme = (ROOT / "README.md").read_text()
+        install = self.pages[BASE + "install/"].source
+        command = "brew install hefeicoder/tap/osx-stats-nano"
+        self.assertIn("```bash\n" + command + "\n```", readme)
+        self.assertIn("<pre><code>" + command + "</code></pre>", install)
+        for doc in (readme, install):
+            self.assertNotIn("brew tap hefeicoder/nano", doc)
+            self.assertNotIn("brew install hefeicoder/nano/", doc)
+            self.assertIn("brew upgrade hefeicoder/tap/osx-stats-nano", doc)
+            self.assertIn("brew uninstall hefeicoder/tap/osx-stats-nano", doc)
 
     def test_published_benchmark(self):
         self.assertEqual((OUT / RAW.name).read_bytes(), RAW.read_bytes())

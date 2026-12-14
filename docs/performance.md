@@ -1,5 +1,20 @@
 # Measuring Nano
 
+## Release benchmark
+
+On an Apple M1 Max running macOS 26.3, Nano averaged **0.43% of one CPU core**
+and had a **13.3 MiB median physical footprint**. This was a fresh, optimized
+build of [#13](https://github.com/hefeicoder/osx_stats_nano/pull/13) without the
+test probe. The default widgets were active and the dropdown stayed closed.
+
+The [one-second samples](benchmark-pr13.csv) cover 60 seconds after a 10-second
+warmup. CPU is the change in process CPU time divided by elapsed time, expressed
+as a percentage. Memory is the median physical footprint across the samples.
+These figures describe one run. Display setup, uptime and settings can affect
+usage. See [attach mode](#compare-installed-apps) to measure your own copy.
+
+## Run the benchmark suite
+
 Use a logged-in Mac with the menu bar visible, the display awake, Python 3.9+ and Swift 5.9+.
 Run from the checkout root. The sampler uses the macOS SDK and Python standard library.
 

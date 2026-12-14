@@ -2,7 +2,10 @@
 
 # OSX Stats Nano
 
-A macOS menu bar system monitor built with AppKit and no third-party dependencies.
+An ultra-light macOS menu bar monitor for CPU, memory, GPU, and network activity. Built with AppKit and no third-party dependencies.
+
+**0.43% of one CPU core** on average · **13.3 MiB** median memory footprint<br>
+[60-second benchmark on an M1 Max](docs/performance.md#release-benchmark) with default settings and the menu closed.
 
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
 ![Swift 5.9](https://img.shields.io/badge/Swift-5.9-orange)
@@ -10,8 +13,6 @@ A macOS menu bar system monitor built with AppKit and no third-party dependencie
 [![Download](https://img.shields.io/github/v/release/hefeicoder/osx_stats_nano?label=download&color=blue)](https://github.com/hefeicoder/osx_stats_nano/releases/latest)
 
 ## What it does
-
-Displays live **CPU**, **Memory**, **GPU**, and **Network** stats in your menu bar with minimal resource usage.
 
 <img src="docs/screenshots/preview.png" width="37%">
 

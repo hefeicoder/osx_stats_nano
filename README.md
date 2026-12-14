@@ -176,6 +176,14 @@ Sources/
     └── StatsDetailView.swift     # Dropdown detail panel
 ```
 
+## Releasing Nano
+
+To release, bump [VERSION](VERSION) in a PR (for example, from `1.0.11` to `1.0.12`) and merge it into `main`. Use three numbers without a `v` prefix. Leave the Homebrew formula unchanged. To preview the installer locally, run `./package.sh` on a Mac.
+
+[Release Nano](.github/workflows/release.yml) runs when a push to `main` changes `VERSION`. It reruns functional tests and resource budgets, then tags the tested commit. It calculates the GitHub source archive's SHA-256 and builds and tests the updated formula on a fresh Mac. After those checks pass, it publishes the verified DMG with generated release notes and commits the formula to `main` using the repository token.
+
+If a step fails, check [the workflow run](https://github.com/hefeicoder/osx_stats_nano/actions/workflows/release.yml) and rerun failed jobs after resolving the issue. The workflow can reuse a tag on the same commit and a published release with the expected DMG. Inspect any incomplete draft before retrying. Never move a published tag.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

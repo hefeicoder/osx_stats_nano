@@ -4,12 +4,13 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: performance-${{ github.event.pull_request.number || github.ref }}
+  group: performance-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -20,11 +21,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Check release metadata and automation
+        env:
+          RELEASE_BASE: ${{ github.event_name == 'push' && github.event.before || '' }}
+        run: |
+          python3 -B -m unittest discover -s tools/release
+          python3 tools/release/release.py check
       - name: Run Swift unit and AppKit integration tests
         run: swift test
-      - name: Verify the shipping build without instrumentation
-        run: swift build -c release
+      - name: Build and verify the shipping app and DMG
+        run: ./package.sh
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: nano-dmg
+          path: OSXStatsNano-*.dmg
+          if-no-files-found: error
+          overwrite: true
       - name: Test the sampler and regression rules
         run: python3 -B -m unittest discover -s tools/perf
 
@@ -68,5 +83,6 @@ jobs:
         if: always()
         with:
           name: nano-resource-samples
+          overwrite: true
           path: results/*.json
           if-no-files-found: warn

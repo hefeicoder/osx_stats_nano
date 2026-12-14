@@ -9,7 +9,7 @@ An ultra-lightweight macOS menu bar system monitor for CPU, RAM, GPU and network
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 [![Download](https://img.shields.io/github/v/release/hefeicoder/osx_stats_nano?label=download&color=blue)](https://github.com/hefeicoder/osx_stats_nano/releases/latest)
 
-[Website](https://hefeicoder.github.io/osx_stats_nano/) · [Install](#install) · [Layouts](#menu-bar-layouts) · [Nano vs. Stats](https://hefeicoder.github.io/osx_stats_nano/compare/stats/)
+[Website](https://hefeicoder.github.io/osx_stats_nano/) · [Install](#install) · [Layouts](#four-menu-bar-layouts) · [Nano vs. Stats](https://hefeicoder.github.io/osx_stats_nano/compare/stats/)
 
 ## How lightweight is Nano?
 
@@ -19,13 +19,13 @@ Nano 1.0.12 used **0.41% of one CPU core** and **13.7 MiB** of memory (medians o
 
 [Benchmark methodology](docs/benchmarks/nano-vs-stats.md) · [Raw results](docs/benchmarks/nano-v1.0.12-stats-v3.1.4.csv)
 
-## Menu bar layouts
+## Four menu bar layouts
 
-The default **Compact rings** layout shows CPU, memory, GPU and network speeds in **44% less menu bar space** than Classic (106 vs. 189 points with all metrics available).
+The default **Compact rings** layout shows CPU, memory, GPU and network speeds in **44% less space** than Classic (106 vs. 189 points). For the smallest option, choose **One icon** at just **24 points**.
 
 <img src="docs/screenshots/layouts.png" width="408" alt="Menu bar layouts at the same scale. Compact rings 106 pt, Mini bars 74 pt, One icon 24 pt and Classic 189 pt.">
 
-Click Nano in the menu bar and choose **Layout** to switch instantly. Nano remembers your choice when you relaunch it. The picker requires a build newer than v1.0.13.
+Click Nano in the menu bar and choose **Layout** to switch instantly. Nano remembers your choice when you relaunch it. [Try all four layouts in your browser](https://hefeicoder.github.io/osx_stats_nano/#layouts).
 
 - **Compact rings** — C for CPU, M for memory and G for GPU.
 - **Mini bars** — three narrow bars in the same order, with network speeds alongside.
@@ -33,6 +33,8 @@ Click Nano in the menu bar and choose **Layout** to switch instantly. Nano remem
 - **Classic** — an icon beside each gauge and full network units.
 
 In Compact rings and Mini bars, ↓ 17KB means a download speed of 17 KB/s. The up arrow shows uploads. Click Nano in any layout for live percentages, core counts, memory usage in GB and both network speeds. The GPU gauge appears when GPU usage is available.
+
+The layout picker requires a build newer than v1.0.13.
 
 ## Feedback
 

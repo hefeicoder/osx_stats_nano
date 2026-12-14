@@ -151,7 +151,7 @@ strong { color: var(--ink); font-weight: 630; }
 .desktop details:not([open]) + figcaption { display: none; }
 
 /* Measurements */
-.results, .features, .faq, .article { border-top: 1px solid var(--line); padding-block: 52px; }
+.results, .layout-comparison, .faq, .article { border-top: 1px solid var(--line); padding-block: 52px; }
 .heading { justify-content: space-between; gap: 1.4rem; }
 .heading > a { white-space: nowrap; }
 .results p { margin-top: 12px; max-width: 54rem; }
@@ -171,9 +171,10 @@ strong { color: var(--ink); font-weight: 630; }
 .bar i { background: var(--color); }
 .results .note { font-size: 14px; max-width: none; }
 .results > a { display: inline-block; margin-top: 15px; }
-.features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7%; }
-.features h2, .faq h2, .article h2 { font-size: clamp(26px, 2.8vw, 33px); }
-.features p { margin-block: 14px; }
+.layout-comparison { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: 6%; }
+.layout-comparison img { min-width: 0; width: min(100%, 560px); height: auto; border-radius: 16px; justify-self: center; }
+.layout-comparison p { margin-block: 14px; }
+.faq h2, .article h2 { font-size: clamp(26px, 2.8vw, 33px); }
 .faq { display: grid; grid-template-columns: 1fr 2fr; gap: 7%; }
 .faq details + details { border-top: 1px solid var(--line); }
 .faq summary {
@@ -237,7 +238,7 @@ tbody tr:last-child > * { border-bottom: 0; }
   .top { flex-wrap: wrap; gap: 6px; padding-top: 15px; }
   nav { order: 3; flex-basis: 100%; justify-content: space-between; gap: 7px; }
   nav a { padding-block: 13px; font-size: 14px; }
-  .hero, .features, .faq, .charts { grid-template-columns: 1fr; gap: 32px; }
+  .hero, .layout-comparison, .faq, .charts { grid-template-columns: 1fr; gap: 32px; }
   .hero { padding-block: 44px; }
   .hero h1 { font-size: clamp(28px, 9vw, 46px); }
   .desktop { width: min(100%, 530px); justify-self: center; }
@@ -246,7 +247,7 @@ tbody tr:last-child > * { border-bottom: 0; }
   .heading { align-items: flex-start; flex-direction: column; gap: 12px; }
   .metric { padding: 0; border: 0; }
   .metric h3 { font-size: 18px; margin-bottom: 12px; }
-  .results, .features, .faq, .article, .intro { padding-block: 38px; }
+  .results, .layout-comparison, .faq, .article, .intro { padding-block: 38px; }
   footer span { flex-basis: 100%; }
 }
 @media (max-width: 460px) {

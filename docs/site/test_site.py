@@ -1,5 +1,6 @@
 """Check the generated site as served under the GitHub Pages project path."""
 import json
+import re
 import unittest
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
@@ -97,8 +98,17 @@ class SiteTests(unittest.TestCase):
             self.assertIn(name, guide)
             self.assertIn(name, readme)
         self.assertNotIn("#configuration", guide)
-        self.assertIn("docs/screenshots/layouts.png", readme)
-        self.assertTrue((ROOT / "docs/screenshots/layouts.png").is_file())
+
+    def test_layout_comparison_follows_benchmarks(self):
+        home = self.pages[BASE].source
+        readme = (ROOT / "README.md").read_text()
+        headings = ["How lightweight is Nano?", "Four menu bar layouts"]
+        self.assertEqual(re.findall(r"^## (.+)$", readme, re.MULTILINE)[:2], headings)
+        self.assertEqual(re.findall(r"<h2>(.*?)</h2>", home)[:2], headings)
+        self.assertIn('src="docs/screenshots/layouts.png"', readme)
+        self.assertIn('src="./layouts.png"', home)
+        self.assertEqual((OUT / "layouts.png").read_bytes(),
+                         (ROOT / "docs/screenshots/layouts.png").read_bytes())
 
     def test_published_benchmark(self):
         self.assertEqual((OUT / RAW.name).read_bytes(), RAW.read_bytes())

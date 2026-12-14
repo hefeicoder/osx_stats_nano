@@ -5,6 +5,7 @@ on:
     paths:
       - 'README.md'
       - 'docs/site/**'
+      - 'docs/screenshots/layouts.png'
       - 'docs/benchmarks/**'
       - 'tools/perf/measure.py'
       - 'icon.png'
@@ -13,6 +14,7 @@ on:
     branches: [main]
     paths:
       - 'docs/site/**'
+      - 'docs/screenshots/layouts.png'
       - 'docs/benchmarks/**'
       - 'tools/perf/measure.py'
       - 'icon.png'

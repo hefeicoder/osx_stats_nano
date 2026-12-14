@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.13] - 2026-12-13
+
+- Install Nano with `brew install hefeicoder/tap/osx-stats-nano` (#18).
+- Update the Homebrew tap after a successful release and verify the public install on macOS (#18).
+
 ## [1.0.12] - 2026-12-13
 
 - Show the installed version in the menu and load the detail rows on first open (#15).

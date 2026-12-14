@@ -1,7 +1,7 @@
 import AppKit
 
 struct PercentageBarWidget: StatusBarWidget {
-    let icon: TemplateIcon?
+    let icon: NSImage?
     let percentage: Double
     let tintColor: NSColor
     private let barWidth: CGFloat = 30
@@ -18,8 +18,8 @@ struct PercentageBarWidget: StatusBarWidget {
         var x = origin.x
 
         if let icon {
-            icon.draw(in: NSRect(x: x, y: origin.y + (height - iconSize) / 2,
-                                 width: iconSize, height: iconSize), ctx: ctx)
+            drawTemplateIcon(icon, in: NSRect(x: x, y: origin.y + (height - iconSize) / 2,
+                                              width: iconSize, height: iconSize), ctx: ctx)
             x += iconSize + gap
         }
 

@@ -36,6 +36,43 @@ final class MenuIntegrationTests: XCTestCase {
         }
     }
 
+    func testFirstMenuRequestBuildsRowsOnceWithWorkingQuitTarget() throws {
+        _ = NSApplication.shared
+        let delegate = AppDelegate()
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.delegate = delegate
+        XCTAssertEqual(menu.numberOfItems, 0)
+        delegate.menuNeedsUpdate(menu)
+
+        let items = menu.items
+        XCTAssertTrue(items.first?.title.hasPrefix("OSX Stats Nano") == true)
+        XCTAssertTrue(items.contains { $0.title.hasPrefix("CPU") && $0.title.contains("%") })
+        XCTAssertFalse(items.contains { $0.title.contains("—") })
+        let quit = try XCTUnwrap(items.last)
+        XCTAssertEqual(quit.title, "Quit")
+        XCTAssertTrue(quit.target === delegate)
+        XCTAssertEqual(quit.action, NSSelectorFromString("quit"))
+        delegate.menuWillOpen(menu)
+        delegate.menuDidClose(menu)
+        delegate.menuNeedsUpdate(menu)
+        XCTAssertEqual(menu.items, items)
+    }
+
+    func testMenuOnlyReplacesChangedLabels() throws {
+        _ = NSApplication.shared
+        let menu = NSMenu()
+        let builder = StatsMenuBuilder(config: AppConfig())
+        builder.buildMenu(menu)
+        builder.update(snapshot: sample())
+        let down = try XCTUnwrap(menu.items.first { $0.title.hasPrefix("Down") })
+        let up = try XCTUnwrap(menu.items.first { $0.title.hasPrefix("Up") })
+        let original = try XCTUnwrap(up.attributedTitle)
+        builder.update(snapshot: sample(down: 2 << 20))
+        XCTAssertTrue(down.title.contains("2.0 MB/s"))
+        XCTAssertTrue(up.attributedTitle === original)
+    }
+
     func testConfigControlsLiveMenuAndPreservesItems() throws {
         _ = NSApplication.shared
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -91,7 +128,7 @@ final class MenuIntegrationTests: XCTestCase {
         }
     }
 
-    func testCachedNetworkRowsTrackEachDirectionAndResetToZero() {
+    func testNetworkRowsTrackEachDirectionAndResetToZero() {
         _ = NSApplication.shared
         var config = AppConfig()
         config.showCPU = false

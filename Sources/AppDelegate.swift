@@ -5,8 +5,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // Keep this one item across sleep, wake and display changes.
     private lazy var statusBarController = StatusBarController(config: config)
     private var poller: StatsPoller!
-    private var menu: NSMenu!
-    private var menuBuilder: StatsMenuBuilder!
+    private lazy var menuBuilder = StatsMenuBuilder(config: config)
     private var menuIsOpen = false
 
     private var config = AppConfig()
@@ -17,17 +16,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         config = AppConfig.load()
         #endif
 
-        menuBuilder = StatsMenuBuilder(config: config)
-        menu = NSMenu()
+        let menu = NSMenu()
         menu.delegate = self
         menu.autoenablesItems = false
-
-        // Build menu structure once (items are reused, values updated live)
-        menuBuilder.buildMenu(menu)
-
-        let quitItem = NSMenuItem(title: "Quit", action: #selector(quit), keyEquivalent: "q")
-        quitItem.target = self
-        menu.addItem(quitItem)
 
         statusBarController.setMenu(menu)
 
@@ -69,10 +60,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - NSMenuDelegate
 
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        // Defer the detailed rows, symbols and GPU lookup until AppKit requests them.
+        if menu.numberOfItems == 0 {
+            menuBuilder.buildMenu(menu)
+            menu.addItem(withTitle: "Quit", action: #selector(quit), keyEquivalent: "q").target = self
+        }
+        menuBuilder.update(snapshot: statusBarController.snapshot)
+    }
+
     func menuWillOpen(_ menu: NSMenu) {
         menuIsOpen = true
-        // Refresh values immediately on open
-        menuBuilder.update(snapshot: statusBarController.snapshot)
     }
 
     func menuDidClose(_ menu: NSMenu) {

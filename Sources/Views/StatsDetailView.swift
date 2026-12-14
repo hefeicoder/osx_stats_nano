@@ -19,7 +19,7 @@ final class StatsMenuBuilder {
         let coreCount = ProcessInfo.processInfo.processorCount
         cpuLabel = "CPU (\(coreCount))"
 
-        let gpuCount = StatsMenuBuilder.gpuCount()
+        let gpuCount = config.showGPU ? StatsMenuBuilder.gpuCount() : 0
         gpuLabel = gpuCount > 0 ? "GPU (\(gpuCount))" : "GPU"
     }
 
@@ -96,11 +96,14 @@ final class StatsMenuBuilder {
         return item
     }
 
-    private func updateItem(_ item: NSMenuItem?, label: String, value: String) {
+    private func updateItem(_ item: NSMenuItem?, label: String, value: @autoclosure () -> String) {
         guard let item else { return }
+        let value = value()
+        let prefix = label + "    "
+        guard item.title != prefix + value else { return }
         let attrStr = NSMutableAttributedString()
         attrStr.append(NSAttributedString(
-            string: "\(label)    ",
+            string: prefix,
             attributes: [
                 .font: NSFont.systemFont(ofSize: 13, weight: .medium),
                 .foregroundColor: NSColor.labelColor,

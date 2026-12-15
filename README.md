@@ -9,15 +9,21 @@ An ultra-lightweight macOS menu bar system monitor for CPU, RAM, GPU and network
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 [![Download](https://img.shields.io/github/v/release/hefeicoder/osx_stats_nano?label=download&color=blue)](https://github.com/hefeicoder/osx_stats_nano/releases/latest)
 
-[Website](https://hefeicoder.github.io/osx_stats_nano/) · [Install](#install) · [Layouts](#four-menu-bar-layouts) · [Nano vs. Stats](https://hefeicoder.github.io/osx_stats_nano/compare/stats/)
+[Website](https://hefeicoder.github.io/osx_stats_nano/) · [Install](#install) · [Layouts](#four-menu-bar-layouts) · [Compare apps](https://hefeicoder.github.io/osx_stats_nano/compare/stats/)
 
 ## How lightweight is Nano?
 
-**79% less CPU · 60% less memory · 81% lower CPU power** than [Stats 3.1.4](https://github.com/exelban/stats/releases/tag/v3.1.4) on an Apple M1 Max.
+Medians of five 30-second runs per app on an Apple M1 Max. We ran one app at a time with its menu closed.
 
-Nano 1.0.12 used **0.41% of one CPU core** and **13.7 MiB** of memory (medians of five 60-second trials). Both menus stayed closed. The apps used different default widgets and refresh rates.
+| App | CPU (% of one core) | Memory | CPU power |
+| --- | ---: | ---: | ---: |
+| **Nano 1.0.14** | **0.100%** | **11.6 MiB** | **0.512 mW** |
+| AirStats 1.7 | 0.143% | 12.9 MiB | 0.707 mW |
+| Stats 3.1.4 | 0.980% | 33.2 MiB | 7.983 mW |
 
-[Benchmark methodology](docs/benchmarks/nano-vs-stats.md) · [Raw results](docs/benchmarks/nano-v1.0.12-stats-v3.1.4.csv) · [Measure Nano on your Mac](docs/performance.md)
+Each app kept its own default readings and refresh rates. We grouped Stats’ five widgets so they all fit beside the notch. CPU power alone can’t predict battery life.
+
+[Benchmark methodology](docs/benchmarks/nano-vs-airstats-vs-stats.md) · [Raw results](docs/benchmarks/nano-v1.0.14-airstats-v1.7-stats-v3.1.4.csv) · [Measure Nano on your Mac](docs/performance.md)
 
 ## Four menu bar layouts
 

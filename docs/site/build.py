@@ -1,4 +1,4 @@
-"""Build the public GitHub Pages files from the docs and paired measurements."""
+"""Build the public GitHub Pages files from the docs and release measurements."""
 import csv
 import json
 import math
@@ -19,66 +19,61 @@ from measure import summarize
 OUT = ROOT / ".build/site"
 BASE = "https://hefeicoder.github.io/osx_stats_nano/"
 REPO = "https://github.com/hefeicoder/osx_stats_nano"
-NANO, STATS = "1.0.12", "3.1.4"  # Measured versions, independent of the latest release.
-RAW = SITE.parent / "benchmarks" / f"nano-v{NANO}-stats-v{STATS}.csv"
+# Measured versions are independent of the latest release.
+NANO, AIR, STATS = "1.0.14", "1.7", "3.1.4"
+VERSIONS = {"Nano": NANO, "AirStats": AIR, "Stats": STATS}
+RAW = SITE.parent / "benchmarks" / f"nano-v{NANO}-airstats-v{AIR}-stats-v{STATS}.csv"
+ARCHIVE = RAW.with_name("nano-v1.0.12-stats-v3.1.4.csv")
+METRICS = ("cpu_percent", "footprint_mib", "cpu_power_mw")
 
 # Only the homepage has translated versions. All other paths stay in English.
 HOMES = {"en": "", "zh-CN": "zh/", "ja": "ja/", "de": "de/", "fr": "fr/", "es": "es/"}
 GUIDES = [
-    ("compare/stats/", "compare", "A Lightweight Stats Alternative for Mac | OSX Stats Nano",
-     "Looking for a lightweight Stats alternative for Mac? Compare default widgets, refresh rates, CPU use, memory and CPU power with five paired trials on an M1 Max."),
-    ("benchmarks/", "benchmarks", "Mac Menu Bar System Monitor Benchmarks | Nano vs. Stats",
-     "How much CPU and RAM does a Mac menu bar monitor use? Compare Nano and Stats on Apple Silicon, "
-     "see all five trials and download the raw data."),
+    ("compare/stats/", "compare", "Nano vs. AirStats vs. Stats | Mac Menu Bar Monitors",
+     "Compare the default readings, refresh rates, CPU use, memory and CPU power of three open-source Mac menu bar monitors on an M1 Max."),
+    ("benchmarks/", "benchmarks", "Mac Menu Bar Benchmarks | Nano vs. AirStats vs. Stats",
+     "How much CPU and memory does a Mac menu bar monitor use? See all 15 runs on Apple Silicon, "
+     "download the samples and reproduce the test."),
     ("install/", "install", "Install OSX Stats Nano on macOS | Homebrew or DMG",
      "Install OSX Stats Nano on macOS 13 or later with one Homebrew command or a DMG. Learn how to launch, update and uninstall Nano."),
 ]
 
 
-def measurements():
-    """Use the same per-trial metrics and median reduction as the published study."""
+def measurements(raw=RAW):
+    """Summarize each run independently, then take the median of five runs per app."""
     samples = defaultdict(list)
-    with RAW.open() as f:
+    with raw.open() as f:
         for row in csv.DictReader(f):
-            key = row.pop("app"), int(row.pop("trial"))
+            key = int(row.pop("trial")), int(row.pop("position")), row.pop("app")
             samples[key].append({k: float(v) for k, v in row.items()})
 
-    apps = ("Nano", "Stats")
-    numbers = range(1, 6)
-    if set(samples) != {(a, i) for a in apps for i in numbers}:
-        raise ValueError("Expected five paired trials")
-    trials = {}
-    for i in numbers:
-        times = [[r["seconds"] for r in samples[a, i]] for a in apps]
-        if len(times[0]) != 61 or times[0] != times[1] or abs(times[0][-1] - times[0][0] - 60) > 0.8:
-            raise ValueError(f"Unmatched or incomplete samples in trial {i}")
-        for a in apps:
-            metrics = summarize(samples[a, i])
-            if metrics["cpu_power_mw"] is None:
-                raise ValueError(f"Missing power measurements for {a} in trial {i}")
-            trials[a, i] = metrics
+    apps = list(VERSIONS)
+    order = []
+    for trial in range(1, 6):
+        order.extend((trial, position, app) for position, app in enumerate(apps, 1))
+        apps = apps[1:] + apps[:1]
+    if set(samples) != set(order):
+        raise ValueError("Expected five rounds in rotating launch order")
+    runs = {}
+    for trial, position, app in order:
+        rows = samples[trial, position, app]
+        if len(rows) != 31 or any(not 0 <= row["seconds"] - i <= 0.8 for i, row in enumerate(rows)):
+            raise ValueError(f"Incomplete sampling window for {app} in round {trial}")
+        metrics = summarize(rows)
+        for key in METRICS:
+            value = metrics[key]
+            if value is None or not math.isfinite(value) or value <= 0:
+                raise ValueError(f"Invalid {key} for {app} in round {trial}")
+        runs[trial, app] = metrics
 
-    metrics = [("cpu", "cpu_percent", "%"), ("mem", "footprint_mib", " MiB"),
-               ("power", "cpu_power_mw", " mW")]
-    results = {}
-    for name, key, unit in metrics:
-        nano, stats = (statistics.median(trials[a, i][key] for i in numbers) for a in apps)
-        if not (math.isfinite(stats) and stats > 0):
-            raise ValueError(f"Invalid reference value for {key}")
-        ratio = 100 * nano / stats
-        if not 0 < ratio < 100:
-            raise ValueError(f"Review the reduction claim for {key}")
-        results[name] = (nano, stats, ratio, unit)
-    rows = "".join(
-        f'<tr><th scope="row">{i}</th><td>{"Nano" if i % 2 else "Stats"}</td>' +
-        "".join(f"<td>{trials[a, i][key]:.3f}</td>" for _, key, _ in metrics for a in apps) + "</tr>"
-        for i in numbers
-    )
-    return results, rows
+    medians = {
+        app: {key: statistics.median(runs[i, app][key] for i in range(1, 6)) for key in METRICS}
+        for app in VERSIONS
+    }
+    return medians, runs
 
 
 def format_measurements(results, lang):
-    # Localize visible numbers only. CSS percentages and version strings keep their dots.
     def display(value, unit, digits):
         number = f"{value:.{digits}f}"
         if lang in ("de", "fr", "es"):
@@ -88,19 +83,18 @@ def format_measurements(results, lang):
             unit = unit.replace("MiB", "Mio")
         return number + unit
 
-    data = {}
-    charts = []
-    for name, (nano, stats, ratio, unit) in results.items():
-        data[name] = display(100 - ratio, "%", 0)
-        data[name + "_value"] = display(nano, unit, 1 if name == "mem" else 2)
-        bars = "".join(
-            f'<div class="bar"><span>{a}</span><div><i style="width:{width:.3f}%"></i></div>'
-            f'<b>{display(value, unit, 3)}</b></div>'
-            for a, width, value in (("Nano", ratio, nano), ("Stats", 100, stats))
-        )
-        charts.append(f'<section class="metric {name}"><h3>$chart_{name}</h3>{bars}</section>')
-    data["charts"] = Template("".join(charts))
-    return data
+    rows = []
+    values = {}
+    for app, version in VERSIONS.items():
+        metrics = results[app]
+        cpu = display(metrics["cpu_percent"], "%", 3)
+        mem = display(metrics["footprint_mib"], " MiB", 1)
+        power = display(metrics["cpu_power_mw"], " mW", 3)
+        rows.append(f'<tr><th scope="row">{app} <small>{version}</small></th>'
+                    f'<td>{cpu}</td><td>{mem}</td><td>{power}</td></tr>')
+        if app == "Nano":
+            values.update(cpu_value=cpu, mem_value=mem, power_value=power)
+    return dict(values, median_rows="".join(rows))
 
 
 def load_locales():
@@ -134,7 +128,7 @@ def translate(messages, values, root):
     result = {}
     for key, message in messages.items():
         text = escape(Template(message).substitute(values))
-        if key.endswith("_answer") or key.startswith("chart_") or key in (
+        if key.endswith("_answer") or key in (
                 "hero_lead", "layouts_compact", "layouts_icon"):
             text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
             text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, text)
@@ -165,11 +159,17 @@ def language_links(locales, lang, root):
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     for asset in (SITE / "style.css", SITE / "copy.js", ROOT / "icon.png",
-                  SITE.parent / "screenshots/layouts.png", RAW):
+                  SITE.parent / "screenshots/layouts.png", RAW, ARCHIVE):
         shutil.copyfile(asset, OUT / asset.name)
     layout = Template((SITE / "layout.html").read_text())
-    results, rows = measurements()
-    common = dict(repo=REPO, base=BASE, raw=RAW.name, nano=NANO, stats=STATS, rows=rows)
+    comparison = Template((SITE / "comparison.html").read_text())
+    results, runs = measurements()
+    rows = "".join(
+        f'<tr><th scope="row">{trial} · {app}</th>' +
+        "".join(f"<td>{metrics[key]:.3f}</td>" for key in METRICS) + "</tr>"
+        for (trial, app), metrics in runs.items()
+    )
+    common = dict(repo=REPO, base=BASE, raw=RAW.name, nano=NANO, air=AIR, stats=STATS, rows=rows)
     app = {"@context": "https://schema.org", "@type": "SoftwareApplication",
            "name": "OSX Stats Nano", "url": BASE, "image": BASE + "icon.png",
            "operatingSystem": "macOS 13 or later", "applicationCategory": "UtilitiesApplication",
@@ -194,7 +194,8 @@ def build():
             structured = f'<script type="application/ld+json">{json.dumps(dict(app, url=BASE + path))}</script>'
         else:
             text.update(title=escape(title), description=escape(description))
-        context = {**values, **text, "root": root, "charts": values["charts"].substitute(text)}
+        context = {**values, **text, "root": root}
+        context["comparison"] = comparison.substitute(context)
         body = Template((SITE / f"{source}.html").read_text()).substitute(context)
         html = layout.substitute(context, home=root + home, lang=lang, canonical=BASE + path,
                                  alternates=alternates, languages=languages, structured=structured,

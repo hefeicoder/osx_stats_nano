@@ -1,12 +1,15 @@
 """Check the generated site as served under the GitHub Pages project path."""
+import csv
 import json
 import re
 import unittest
 from html.parser import HTMLParser
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urljoin, urlparse
 from xml.etree import ElementTree
 
-from build import BASE, OUT, RAW, ROOT
+from build import ARCHIVE, BASE, METRICS, OUT, RAW, ROOT, VERSIONS, measurements
 
 HOME_LANGUAGES = {"en": BASE, "zh-CN": BASE + "zh/", "ja": BASE + "ja/",
                   "de": BASE + "de/", "fr": BASE + "fr/", "es": BASE + "es/"}
@@ -158,23 +161,71 @@ class SiteTests(unittest.TestCase):
                          (ROOT / "docs/screenshots/layouts.png").read_bytes())
 
     def test_published_benchmark(self):
-        self.assertEqual((OUT / RAW.name).read_bytes(), RAW.read_bytes())
-        for lang, url in HOME_LANGUAGES.items():
-            home = self.pages[url]
-            body = home.source.split("<body>", 1)[1]
-            localized = lang in ("de", "fr", "es")
-            unit = "Mio" if lang == "fr" else "MiB"
-            cpu = "0,41\u00a0%" if localized else "0.41%"
-            memory = "13,7\u00a0" + unit if localized else "13.7 MiB"
-            for reduction in ("79", "60", "81"):
-                self.assertIn(reduction + ("\u00a0%" if localized else "%"), body)
-            for claim in (cpu, memory, "Nano 1.0.12", "Stats 3.1.4"):
-                self.assertIn(claim, body)
-            for claim in (cpu, memory, "M1 Max"):
-                self.assertIn(claim, home.meta["description"])
-            self.assertEqual(re.findall(r'style="width:([\d.]+)%"', body),
-                             re.findall(r'style="width:([\d.]+)%"', self.pages[BASE].source))
-        self.assertEqual(self.pages[BASE + "benchmarks/"].tags.count("tr"), 7)
+        for csv_file in (RAW, ARCHIVE):
+            self.assertEqual((OUT / csv_file.name).read_bytes(), csv_file.read_bytes())
+        readme = (ROOT / "README.md").read_text()
+        self.assertIn(f"(docs/benchmarks/{RAW.name})", readme)
+        medians, runs = measurements()
+        self.assertEqual(list(medians), ["Nano", "AirStats", "Stats"])
+        for app, metrics in medians.items():
+            cpu, mem, power = (metrics[key] for key in METRICS)
+            row = f"| {app} {VERSIONS[app]} | {cpu:.3f}% | {mem:.1f} MiB | {power:.3f} mW |"
+            self.assertIn(row, readme.replace("**", ""))
+
+        for url, page in self.pages.items():
+            if url == BASE + "install/":
+                continue
+            with self.subTest(url=url):
+                table = page.source.split('<table class="comparison"', 1)[1].split("</table>", 1)[0]
+                self.assertEqual(table.count('scope="col"'), 4)
+                self.assertEqual(table.count('scope="row"'), 3)
+                self.assertIn(BASE + RAW.name, [urljoin(url, ref) for ref in page.links])
+                for app, metrics in medians.items():
+                    numbers = [f"{metrics[k]:.3f}" if k != "footprint_mib" else f"{metrics[k]:.1f}"
+                               for k in METRICS]
+                    values = [numbers[0] + "%", numbers[1] + " MiB", numbers[2] + " mW"]
+                    if page.lang in ("de", "fr", "es"):
+                        values = [v.replace(".", ",").replace("%", " %").replace(" ", "\u00a0")
+                                  for v in values]
+                    if page.lang == "fr":
+                        values[1] = values[1].replace("MiB", "Mio")
+                    cells = "".join(f"<td>{v}</td>" for v in values)
+                    self.assertIn(f'>{app} <small>{VERSIONS[app]}</small></th>{cells}', table)
+                    if app == "Nano" and url in HOME_LANGUAGES.values():
+                        for claim in (*values[:2], "M1 Max"):
+                            self.assertIn(claim, page.meta["description"])
+
+        details = self.pages[BASE + "benchmarks/"].source.split('<table class="numbers">')[1]
+        self.assertEqual(len(runs), 15)
+        self.assertEqual(details.count('scope="row"'), 15)
+        for (trial, app), metrics in runs.items():
+            cells = "".join(f"<td>{metrics[k]:.3f}</td>" for k in METRICS)
+            self.assertIn(f">{trial} · {app}</th>{cells}", details)
+
+    def test_reject_incomplete_benchmark(self):
+        lines = RAW.read_text().splitlines()
+        self.assertEqual(len(lines), 466)
+        with TemporaryDirectory() as tmp:
+            raw = Path(tmp) / "incomplete.csv"
+            raw.write_text("\n".join(lines[:-1]))
+            with self.assertRaisesRegex(ValueError, "Incomplete sampling window"):
+                measurements(raw)
+            raw.write_text("\n".join(lines[:-31]))
+            with self.assertRaisesRegex(ValueError, "five rounds"):
+                measurements(raw)
+
+    def test_reject_reset_energy_counter(self):
+        with RAW.open() as f:
+            rows = list(csv.DictReader(f))
+        rows[10]["cpu_energy_nj"] = "1"
+        with TemporaryDirectory() as tmp:
+            raw = Path(tmp) / "reset.csv"
+            with raw.open("w", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=rows[0])
+                writer.writeheader()
+                writer.writerows(rows)
+            with self.assertRaisesRegex(ValueError, "cpu_power_mw"):
+                measurements(raw)
 
 
 if __name__ == "__main__":

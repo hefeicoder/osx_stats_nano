@@ -29,12 +29,11 @@
   "caption": "Changez d’affichage pour comparer les largeurs",
 
   "results_title": "Nano est-il vraiment léger ?",
-  "results_intro": "Nous avons comparé Nano $nano et Stats $stats sur un Mac équipé d’une puce M1 Max, avec les réglages par défaut de chaque application.",
-  "compare": "Comparer avec Stats",
-  "chart_cpu": "Charge CPU **−$cpu**",
-  "chart_mem": "Mémoire **−$mem**",
-  "chart_power": "Puissance CPU **−$power**",
-  "results_note": "Chaque valeur est la médiane de cinq essais de 60 secondes. Une charge de 100 % correspond à un cœur de processeur entièrement utilisé. Les indicateurs affichés et les fréquences de mise à jour diffèrent entre les deux applications.",
+  "results_intro": "Médiane de cinq essais de 30 secondes par application sur un Mac équipé d’une puce M1 Max. Chaque application fonctionnait seule, menu fermé.",
+  "compare": "Comparer les applications",
+  "app_label": "App",
+  "power_label": "Puissance CPU",
+  "results_note": "100 % correspond à un cœur de processeur pleinement utilisé. Chaque application a conservé ses indicateurs et fréquences d’actualisation par défaut. Nous avons regroupé les cinq widgets de Stats pour qu’ils tiennent à côté de l’encoche. La puissance du CPU seule ne permet pas de prédire l’autonomie.",
   "methodology": "Méthode de mesure",
   "raw_data": "Données brutes (CSV)",
 
@@ -50,11 +49,11 @@
   "layout_question": "Comment changer l’affichage dans la barre des menus ?",
   "layout_answer": "Cliquez sur Nano, ouvrez **Layout** et choisissez Compact rings, Mini bars, One icon ou Classic. Le changement est immédiat et Nano mémorise votre choix. [Essayer les quatre modes](preview).",
   "cpu_question": "Quelle part du processeur Nano utilise-t-il en arrière-plan ?",
-  "cpu_answer": "Sur un Mac équipé d’une puce M1 Max, Nano $nano a utilisé **$cpu_value** d’un seul cœur lorsque le menu était fermé. C’est la médiane de cinq essais de 60 secondes avec les réglages par défaut. Le résultat varie selon votre Mac et la fréquence de mise à jour. [Voir les conditions de test et les résultats](benchmark).",
+  "cpu_answer": "Sur un Mac équipé d’une puce M1 Max, Nano $nano a utilisé **$cpu_value** d’un seul cœur lorsque le menu était fermé. C’est la médiane de cinq essais de 30 secondes avec les réglages par défaut. Le résultat varie selon votre Mac et la fréquence de mise à jour. [Voir les conditions de test et les résultats](benchmark).",
   "network_question": "Puis-je voir les débits montant et descendant dans la barre des menus ?",
   "network_answer": "Oui. Avec Compact rings et Mini bars, ↓ 134KB indique un débit de réception de 134 Ko/s. La flèche vers le haut (↑) indique le débit d’envoi. Classic affiche les unités complètes. Avec One icon, cliquez sur Nano pour voir les deux débits.",
   "alternative_question": "Nano peut-il remplacer gratuitement iStat Menus ou Stats ?",
-  "alternative_answer": "Oui. Nano est gratuit et open source. Une seule icône regroupe le processeur, la mémoire, le GPU et le débit réseau. Si vous souhaitez aussi surveiller le disque, la batterie ou les capteurs matériels, pensez à Stats. Notre [comparatif de performances](compare) porte uniquement sur Nano et Stats.",
+  "alternative_answer": "Oui. Nano est gratuit et open source. Une seule icône regroupe le processeur, la mémoire, le GPU et le débit réseau. Si vous souhaitez aussi surveiller le disque, la batterie ou les capteurs matériels, pensez à Stats. Notre [comparatif de performances](compare) porte sur Nano, AirStats et Stats.",
   "source_question": "Comment Nano limite-t-il sa consommation de ressources ?",
   "source_answer": "Nano est écrit en Swift avec AppKit. Il ne dépend d’aucune bibliothèque tierce et ne redessine l’affichage que si nécessaire. [Voir le code source sur GitHub →](source)"
 }

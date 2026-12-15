@@ -1,33 +1,32 @@
 <div class="intro">
   <p class="eyebrow">Mac menu bar monitors</p>
-  <h1>OSX Stats Nano vs. Stats</h1>
-  <p class="lead">Looking for an ultra-lightweight alternative to Stats? Nano puts four readings in one menu bar item. Stats offers more modules, including disk and battery monitoring.</p>
+  <h1>Nano vs. AirStats vs. Stats</h1>
+  <p class="lead">What does it cost to keep a system monitor in your menu bar? We measured the CPU time, memory and CPU power each app used while its readings were visible.</p>
 </div>
 
 <section class="results">
   <h2>How much does each app use?</h2>
-  <p>We ran Nano $nano and Stats $stats side by side on an Apple M1 Max with their default settings and menus closed. Nano used less CPU time, memory and CPU power in all five trials.</p>
-  <div class="charts">$charts</div>
-  <p class="note">Each value is the median of five 60-second runs. CPU is a percentage of one core. The power estimate covers the app’s CPU work only. Battery life depends on the whole system.</p>
-  <a href="${root}benchmarks/">See every trial and the test setup →</a>
+  <p>$results_intro</p>
+  $comparison
+  <p class="note">$results_note</p>
+  <a href="${root}benchmarks/">See every run and the test setup →</a> · <a href="${root}$raw" download>Download raw CSV ↓</a>
 </section>
 
 <section class="article">
-  <h2>What’s different out of the box?</h2>
+  <h2>What does each app monitor by default?</h2>
+  <p>The apps track different metrics at different rates. Changing the widgets or polling intervals could change the results.</p>
   <div class="tablebox">
     <table>
-      <thead><tr><th scope="col">Default settings</th><th scope="col">Nano $nano</th><th scope="col">Stats $stats</th></tr></thead>
+      <thead><tr><th scope="col">App</th><th scope="col">Readings</th><th scope="col">Refresh intervals</th></tr></thead>
       <tbody>
-        <tr><th scope="row">CPU and memory</th><td>Two rings</td><td>Two mini widgets</td></tr>
-        <tr><th scope="row">Network</th><td>Upload and download speeds</td><td>Network speed widget</td></tr>
-        <tr><th scope="row">Other readings</th><td>GPU when available</td><td>Disk and battery</td></tr>
-        <tr><th scope="row">Refresh intervals</th><td>2 seconds for CPU, memory and network, 6 seconds for GPU</td><td>1 second for standard readers, 5 seconds for battery usage</td></tr>
+        <tr><th scope="row">Nano $nano</th><td>CPU, memory, GPU and network speeds</td><td>2 seconds for CPU, memory and network, 6 seconds for GPU</td></tr>
+        <tr><th scope="row">AirStats $air</th><td>CPU usage and temperature, GPU and battery</td><td>2 seconds by default, timing varies by sensor</td></tr>
+        <tr><th scope="row">Stats $stats</th><td>CPU, memory, disk, network and battery</td><td>1 second for standard readers, 5 seconds for battery usage</td></tr>
       </tbody>
     </table>
   </div>
-  <p>The results reflect what each app does by default. Matching the widgets or changing the refresh intervals could change the outcome.</p>
   <h2>Which one fits your Mac?</h2>
-  <p>Choose <strong>Nano</strong> if you want to keep background resource use low and save menu bar space. <a href="${root}#layouts">Preview four layouts</a>, from a 24-point icon to Classic with separate icons and gauges.</p>
-  <p>Consider <a href="https://github.com/exelban/stats">Stats</a> if you also want a menu bar view of disk usage, battery level or hardware sensors.</p>
-  <div class="actions"><a class="button primary" href="${root}install/">Install Nano</a><a href="$repo/blob/main/docs/benchmarks/nano-vs-stats.md">Read the study on GitHub ↗</a></div>
+  <p>Choose <strong>Nano</strong> for four readings in one menu bar item. <a href="${root}#layouts">Preview four layouts</a>, from a 24-point icon to Classic with separate icons and gauges.</p>
+  <p>Consider <a href="https://github.com/byrencheema/airstats">AirStats</a> if you want to see CPU temperature alongside usage, or <a href="https://github.com/exelban/stats">Stats</a> if you want disk and battery usage alongside network speeds.</p>
+  <div class="actions"><a class="button primary" href="${root}install/">Install Nano</a><a href="$repo/blob/main/docs/benchmarks/nano-vs-airstats-vs-stats.md">Read the study on GitHub ↗</a></div>
 </section>

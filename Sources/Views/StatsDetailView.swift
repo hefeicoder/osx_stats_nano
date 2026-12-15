@@ -51,10 +51,12 @@ final class StatsMenuBuilder {
 
         if config.showCPU {
             cpuItem = makeRow(icon: config.cpuIcon, label: cpuLabel, value: "—")
+            cpuItem?.submenu = TopProcessesMenu(.cpu)
             menu.addItem(cpuItem!)
         }
         if config.showMemory {
             memoryItem = makeRow(icon: config.memoryIcon, label: "Memory", value: "—")
+            memoryItem?.submenu = TopProcessesMenu(.memory)
             menu.addItem(memoryItem!)
         }
         if config.showGPU {

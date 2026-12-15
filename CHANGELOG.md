@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.15] - 2026-12-14
+
+- Hover over CPU or Memory in Nano’s menu to see the top five processes. Nano takes a fresh snapshot only when the submenu opens (#26).
+
 ## [1.0.14] - 2026-12-13
 
 - Choose Compact rings, Mini bars, One icon or Classic from Nano’s Layout menu. Changes take effect immediately and persist across launches (#21).

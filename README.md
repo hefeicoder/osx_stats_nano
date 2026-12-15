@@ -33,6 +33,10 @@ The default **Compact rings** layout uses **44% less space** than **Classic**. C
 
 Click Nano in the menu bar and choose **Layout**. Nano remembers your choice. [Try all four layouts in your browser](https://hefeicoder.github.io/osx_stats_nano/#layouts).
 
+## Top processes on demand
+
+Hover over **CPU** or **Memory** in Nano’s menu to see the top three processes. Each opening takes one snapshot. CPU samples for half a second, with 100% representing one core. Memory shows each process’s physical footprint.
+
 ## Install
 
 Requires macOS 13 or later. Quit any running copy of Nano first.

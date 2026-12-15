@@ -29,12 +29,11 @@
   "caption": "Layout wechseln und Breite vergleichen",
 
   "results_title": "Wie sparsam ist Nano?",
-  "results_intro": "Nano $nano und Stats $stats im Vergleich auf einem Apple M1 Max, jeweils mit Standardeinstellungen.",
-  "compare": "Mit Stats vergleichen",
-  "chart_cpu": "CPU-Last **−$cpu**",
-  "chart_mem": "RAM-Bedarf **−$mem**",
-  "chart_power": "CPU-Strombedarf **−$power**",
-  "results_note": "Die Werte sind Mediane aus fünf Messungen von je 60 Sekunden. 100 % CPU-Last entsprechen einem voll ausgelasteten Kern. Die Apps zeigen standardmäßig unterschiedliche Daten an und aktualisieren sie in unterschiedlichen Abständen.",
+  "results_intro": "Median aus fünf Messungen zu je 30 Sekunden auf einem Apple M1 Max. Die Apps liefen einzeln mit geschlossenem Menü.",
+  "compare": "Apps vergleichen",
+  "app_label": "App",
+  "power_label": "CPU-Leistungs­aufnahme",
+  "results_note": "100 % CPU entsprechen einem voll ausgelasteten Kern. Jede App behielt ihre voreingestellten Anzeigen und Aktualisierungsintervalle. Wir gruppierten die fünf Widgets von Stats, damit alle neben die Kameraaussparung passten. Die Leistungsaufnahme der CPU allein sagt wenig über die Akkulaufzeit aus.",
   "methodology": "Testverfahren",
   "raw_data": "Rohdaten (CSV)",
 
@@ -50,11 +49,11 @@
   "layout_question": "Wie ändere ich das Layout der Menüleiste?",
   "layout_answer": "Klicke auf Nano und wähle unter **Layout** zwischen Compact rings, Mini bars, One icon und Classic. Die Änderung gilt sofort und bleibt nach einem Neustart erhalten. [Alle vier Layouts ausprobieren](preview).",
   "cpu_question": "Wie viel CPU-Leistung braucht Nano im Hintergrund?",
-  "cpu_answer": "Bei geschlossenem Menü beanspruchte Nano $nano auf einem Apple M1 Max **$cpu_value** eines einzelnen CPU-Kerns. Das ist der Median aus fünf Messungen von je 60 Sekunden mit Standardeinstellungen. Die Werte hängen von deinem Mac und den Aktualisierungsintervallen ab. [Testaufbau und Ergebnisse ansehen](benchmark).",
+  "cpu_answer": "Bei geschlossenem Menü beanspruchte Nano $nano auf einem Apple M1 Max **$cpu_value** eines einzelnen CPU-Kerns. Das ist der Median aus fünf Messungen von je 30 Sekunden mit Standardeinstellungen. Die Werte hängen von deinem Mac und den Aktualisierungsintervallen ab. [Testaufbau und Ergebnisse ansehen](benchmark).",
   "network_question": "Kann ich die Upload- und Downloadgeschwindigkeit gleichzeitig sehen?",
   "network_answer": "Ja. Bei Compact rings und Mini bars steht ↓ 134KB für einen Download mit 134 KB/s. Der Pfeil nach oben (↑) zeigt den Upload an. Classic zeigt die vollständigen Einheiten an. Bei One icon siehst du beide Werte mit einem Klick auf Nano.",
   "alternative_question": "Ist Nano eine kostenlose Alternative zu iStat Menus oder Stats?",
-  "alternative_answer": "Ja. Nano ist kostenlos und quelloffen. Es zeigt CPU, RAM, GPU und Netzwerkgeschwindigkeit in einem einzigen Menüleistensymbol an. Wenn du auch Daten zu Laufwerken, Akku oder Hardwaresensoren brauchst, kommt Stats infrage. Unser [Leistungsvergleich](compare) umfasst nur Nano und Stats.",
+  "alternative_answer": "Ja. Nano ist kostenlos und quelloffen. Es zeigt CPU, RAM, GPU und Netzwerkgeschwindigkeit in einem einzigen Menüleistensymbol an. Wenn du auch Daten zu Laufwerken, Akku oder Hardwaresensoren brauchst, kommt Stats infrage. Unser [Leistungsvergleich](compare) umfasst Nano, AirStats und Stats.",
   "source_question": "Warum braucht Nano so wenige Ressourcen?",
   "source_answer": "Nano ist mit Swift und AppKit entwickelt, kommt ohne externe Bibliotheken aus und zeichnet die Anzeige nur bei Bedarf neu. [Quellcode auf GitHub ansehen →](source)"
 }

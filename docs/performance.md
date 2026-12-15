@@ -2,9 +2,10 @@
 
 ## Release benchmark
 
-See [Nano 1.0.12 vs. Stats 3.1.4](benchmarks/nano-vs-stats.md) for the current
-default-settings comparison, its [one-second samples](benchmarks/nano-v1.0.12-stats-v3.1.4.csv)
-and the steps to reproduce it.
+See [Nano 1.0.14 vs. AirStats 1.7 vs. Stats 3.1.4](benchmarks/nano-vs-airstats-vs-stats.md)
+for the current comparison, [one-second samples](benchmarks/nano-v1.0.14-airstats-v1.7-stats-v3.1.4.csv)
+and reproduction steps. The [earlier two-display study](benchmarks/nano-vs-stats.md)
+uses Nano 1.0.12 and a different protocol.
 
 ### Earlier Nano baseline
 

@@ -21,15 +21,15 @@ final class ProcessSamplerTests: XCTestCase {
         XCTAssertTrue(ProcessSampler.ranked(.cpu, first: prior, elapsed: 0).isEmpty)
     }
 
-    func testMemoryRanksOneSnapshotAndBreaksTiesByPID() {
-        let rows = [100, 500, 0, 300, 500, 50].enumerated().map {
+    func testMemoryRanksFiveFromOneSnapshotAndBreaksTiesByPID() {
+        let rows = [100, 500, 0, 300, 500, 50, 250, 400].enumerated().map {
             Sample(pid: Int32($0.offset + 1), start: 1, cpu: 0, memory: UInt64($0.element))
         }
         let top = ProcessSampler.ranked(.memory, first: rows.reversed()) { _ in
             XCTFail("Memory should never sample twice")
             return nil
         }
-        XCTAssertEqual(top.map(\.pid), [2, 5, 4])
-        XCTAssertEqual(top.map(\.value), [500, 500, 300])
+        XCTAssertEqual(top.map(\.pid), [2, 5, 8, 4, 7])
+        XCTAssertEqual(top.map(\.value), [500, 500, 400, 300, 250])
     }
 }

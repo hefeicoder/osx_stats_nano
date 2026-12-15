@@ -67,6 +67,7 @@ final class TopProcessesMenuTests: XCTestCase {
         }
         menu.menuNeedsUpdate(menu)
         let original = menu.items
+        XCTAssertEqual(original.count, 6) // Heading and five fixed rows
         menu.menuWillOpen(menu)
         trackUntil { menu.item(at: 1)?.title.contains("Safari") == true }
         XCTAssertEqual(menu.items, original)

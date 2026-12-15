@@ -11,6 +11,8 @@ struct ProcessReading: Sendable {
 }
 
 final class ProcessSampler: Sendable {
+    static let limit = 5
+
     struct Sample: Sendable {
         let pid: pid_t
         let start: UInt64
@@ -62,9 +64,9 @@ final class ProcessSampler: Sendable {
             let index = top.firstIndex {
                 value > $0.value || (value == $0.value && sample.pid < $0.pid)
             } ?? top.count
-            if index < 3 {
+            if index < limit {
                 top.insert((sample.pid, value), at: index)
-                if top.count > 3 { top.removeLast() }
+                if top.count > limit { top.removeLast() }
             }
         }
         return top

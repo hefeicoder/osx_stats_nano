@@ -27,7 +27,7 @@ final class TopProcessesMenu: NSMenu, NSMenuDelegate {
                 .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
                 .foregroundColor: NSColor.secondaryLabelColor
             ])
-            for _ in 0..<3 { addItem(withTitle: "", action: nil, keyEquivalent: "") }
+            for _ in 0..<ProcessSampler.limit { addItem(withTitle: "", action: nil, keyEquivalent: "") }
         }
         for (index, row) in items.dropFirst().enumerated() {
             row.attributedTitle = nil

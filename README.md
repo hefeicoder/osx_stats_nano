@@ -35,7 +35,7 @@ Click Nano in the menu bar and choose **Layout**. Nano remembers your choice. [T
 
 ## Top processes on demand
 
-Hover over **CPU** or **Memory** in Nano’s menu to see the top three processes. Each opening takes one snapshot. CPU samples for half a second, with 100% representing one core. Memory shows each process’s physical footprint.
+Hover over **CPU** or **Memory** in Nano’s menu to see the top five processes. Each opening takes one snapshot. CPU samples for half a second, with 100% representing one core. Memory shows each process’s physical footprint.
 
 ## Install
 

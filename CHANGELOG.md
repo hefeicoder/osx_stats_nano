@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.16] - 2026-12-25
+
+- The top five CPU and memory processes now refresh every two seconds while their submenu is open. Nano stops scanning processes as soon as you close it (#27).
+
 ## [1.0.15] - 2026-12-14
 
 - Hover over CPU or Memory in Nano’s menu to see the top five processes. Nano takes a fresh snapshot only when the submenu opens (#26).

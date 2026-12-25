@@ -1,8 +1,34 @@
 import AppKit
 
+private extension ProcessMetric {
+    var labels: (title: String, heading: String, loading: String, idle: String) {
+        switch self {
+        case .cpu: return ("Top CPU processes", "Top CPU · 100% = one core", "Measuring CPU…", "No process data available")
+        case .memory: return ("Top memory processes", "Top memory · Physical footprint", "Reading memory…", "No process data available")
+        case .gpu: return ("Top GPU processes", "Top GPU · GPU time / elapsed time", "Measuring GPU…", "No recent GPU activity")
+        case .download: return ("Top downloads", "Top downloads · External traffic", "Measuring downloads…", "No recent downloads")
+        case .upload: return ("Top uploads", "Top uploads · External traffic", "Measuring uploads…", "No recent uploads")
+        }
+    }
+
+    func format(_ value: Double) -> String {
+        switch self {
+        case .cpu, .gpu:
+            return value > 0 && value < 0.05 ? "<0.1%" : String(format: "%.1f%%", value)
+        case .memory:
+            let mib = value / 1_048_576
+            return mib >= 1024 ? String(format: "%.2f GiB", mib / 1024) : String(format: "%.0f MiB", mib)
+        case .download, .upload:
+            if value < 1 { return "<1 B/s" }
+            if value < 1024 { return String(format: "%.0f B/s", value) }
+            return NetworkThroughput.format(bytesPerSec: UInt64(value))
+        }
+    }
+}
+
 /// Only an open submenu samples processes. Parent menu validation is free of scans.
 final class TopProcessesMenu: NSMenu, NSMenuDelegate {
-    typealias Loader = (ProcessSampler, ProcessMetric, @escaping ([ProcessReading]) -> Void) -> Void
+    typealias Loader = (ProcessSampler, ProcessMetric, @escaping ProcessSampler.Completion) -> Void
     private let metric: ProcessMetric
     private let load: Loader
     private var request: ProcessSampler?
@@ -10,7 +36,7 @@ final class TopProcessesMenu: NSMenu, NSMenuDelegate {
     init(_ metric: ProcessMetric, load: @escaping Loader = { $0.start($1, completion: $2) }) {
         self.metric = metric
         self.load = load
-        super.init(title: metric == .cpu ? "Top CPU processes" : "Top memory processes")
+        super.init(title: metric.labels.title)
         delegate = self
         autoenablesItems = false
         minimumWidth = 292
@@ -21,7 +47,7 @@ final class TopProcessesMenu: NSMenu, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         guard request == nil else { return }
         if numberOfItems == 0 {
-            let heading = metric == .cpu ? "Top CPU · 100% = one core" : "Top memory · Physical footprint"
+            let heading = metric.labels.heading
             let header = addItem(withTitle: heading, action: nil, keyEquivalent: "")
             header.attributedTitle = NSAttributedString(string: heading, attributes: [
                 .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
@@ -29,7 +55,7 @@ final class TopProcessesMenu: NSMenu, NSMenuDelegate {
             ])
             for _ in 0..<ProcessSampler.limit { addItem(withTitle: "", action: nil, keyEquivalent: "") }
         }
-        clearRows(message: metric == .cpu ? "Measuring CPU…" : "Reading memory…")
+        clearRows(message: metric.labels.loading)
     }
 
     private func clearRows(after count: Int = 0, message: String = "") {
@@ -56,23 +82,20 @@ final class TopProcessesMenu: NSMenu, NSMenuDelegate {
         request = nil
     }
 
-    private func show(_ results: [ProcessReading]) {
+    private func show(_ readings: [ProcessReading]?) {
+        guard let results = readings else {
+            clearRows(message: "Process details unavailable")
+            return
+        }
         if results.count < ProcessSampler.limit {
-            clearRows(after: results.count, message: results.isEmpty ? "No process data available" : "")
+            clearRows(after: results.count, message: results.isEmpty ? metric.labels.idle : "")
         }
         guard !results.isEmpty else { return }
         let paragraph = NSMutableParagraphStyle()
         paragraph.tabStops = [NSTextTab(textAlignment: .right, location: 252)]
         let font = NSFont.menuFont(ofSize: 13)
         for (row, process) in zip(items.dropFirst(), results) {
-            let value: String
-            switch metric {
-            case .cpu:
-                value = String(format: "%.1f%%", process.value)
-            case .memory:
-                let mib = process.value / 1_048_576
-                value = mib >= 1024 ? String(format: "%.2f GiB", mib / 1024) : String(format: "%.0f MiB", mib)
-            }
+            let value = metric.format(process.value)
             let name = displayName(process.name, font: font)
             // Each change to a live menu item can trigger an AppKit layout pass.
             let tooltip = "\(process.name) · PID \(process.pid)"

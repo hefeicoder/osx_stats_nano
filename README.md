@@ -35,7 +35,11 @@ Click Nano in the menu bar and choose **Layout**. Nano remembers your choice. [T
 
 ## Top processes on demand
 
-Hover over **CPU** or **Memory** to see the top five processes. The list refreshes every two seconds while the submenu is open. CPU appears after half a second, with 100% representing one core. Memory shows each process’s physical footprint.
+Hover over **CPU**, **Memory**, **GPU**, **Down**, or **Up** to see up to five processes. Only the open submenu samples processes. It refreshes every two seconds.
+
+- CPU shows percent of one core. Memory shows physical footprint.
+- GPU ranks processes by GPU time where the driver reports it. These percentages can overlap and may differ from total GPU usage.
+- Down and Up show external download and upload rates after about two seconds. Nano runs macOS’s `nettop` only while a network submenu is open.
 
 ## Install
 

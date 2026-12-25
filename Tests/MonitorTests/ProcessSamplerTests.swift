@@ -63,7 +63,7 @@ final class ProcessSamplerTests: XCTestCase {
             }
         }) { rows in
             guard rankings.count < 2 else { return }
-            rankings.append(rows.map(\.pid))
+            rankings.append(rows?.map(\.pid) ?? [])
             updated.fulfill()
         }
         withExtendedLifetime(sampler) { wait(for: [updated], timeout: 3) }

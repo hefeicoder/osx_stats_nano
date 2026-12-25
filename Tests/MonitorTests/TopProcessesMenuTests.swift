@@ -4,13 +4,15 @@ import XCTest
 
 @MainActor
 final class TopProcessesMenuTests: XCTestCase {
-    func testOnlyCPUAndMemoryHaveSubmenusAndParentUpdatesKeepThem() throws {
+    func testAllEnabledMetricsHaveLazySubmenusAndParentUpdatesKeepThem() throws {
         _ = NSApplication.shared
         let parent = NSMenu()
         let builder = StatsMenuBuilder(config: AppConfig())
         builder.buildMenu(parent)
         let submenus = parent.items.compactMap(\.submenu)
-        XCTAssertEqual(submenus.map(\.title), ["Top CPU processes", "Top memory processes"])
+        XCTAssertEqual(submenus.map(\.title), [
+            "Top CPU processes", "Top memory processes", "Top GPU processes", "Top downloads", "Top uploads"
+        ])
         builder.update(snapshot: .empty)
         XCTAssertEqual(parent.items.compactMap(\.submenu), submenus)
         XCTAssertTrue(submenus.allSatisfy { $0.numberOfItems == 0 })
@@ -18,8 +20,36 @@ final class TopProcessesMenuTests: XCTestCase {
         var config = AppConfig()
         config.showCPU = false
         config.showMemory = false
+        config.showGPU = false
+        config.showNetwork = false
         StatsMenuBuilder(config: config).buildMenu(parent)
         XCTAssertTrue(parent.items.compactMap(\.submenu).isEmpty)
+    }
+
+    func testGPUAndNetworkRowsDistinguishIdleFromUnavailableAndClearOnReopen() {
+        _ = NSApplication.shared
+        let cases: [(ProcessMetric, Double, String, String)] = [
+            (.gpu, 9.75, "9.8%", "No recent GPU activity"),
+            (.download, 4_096, "4 KB/s", "No recent downloads"),
+            (.upload, 90, "90 B/s", "No recent uploads")
+        ]
+        for (metric, value, formatted, idle) in cases {
+            var deliver: ProcessSampler.Completion?
+            let menu = TopProcessesMenu(metric) { _, _, done in deliver = done }
+            menu.menuNeedsUpdate(menu)
+            menu.menuWillOpen(menu)
+            deliver?([ProcessReading(pid: 17, name: "App", value: value)])
+            XCTAssertEqual(menu.item(at: 1)?.title, "App\t\(formatted)")
+            XCTAssertEqual(menu.item(at: 1)?.toolTip, "App · PID 17")
+            deliver?([])
+            XCTAssertEqual(menu.item(at: 1)?.title, idle)
+            XCTAssertNil(menu.item(at: 1)?.toolTip)
+            deliver?(nil)
+            XCTAssertEqual(menu.item(at: 1)?.title, "Process details unavailable")
+            menu.menuDidClose(menu)
+            menu.menuNeedsUpdate(menu)
+            XCTAssertTrue(menu.item(at: 1)?.title.hasPrefix("Measuring") == true)
+        }
     }
 
     func testValidationDoesNotSampleAndClosingCancels() {
@@ -90,7 +120,7 @@ final class TopProcessesMenuTests: XCTestCase {
                 if closed.wait(timeout: .now()) == .success { extraScan.fulfill() }
                 return [.init(pid: getpid(), start: 1, cpu: 0, memory: UInt64(scans) * 1_048_576)]
             }) { results in
-                values.append(results.first?.value ?? 0)
+                values.append(results?.first?.value ?? 0)
                 done(results)
             }
         }
@@ -108,7 +138,7 @@ final class TopProcessesMenuTests: XCTestCase {
 
     func testRefreshClearsMissingRowsAndRejectsStaleCallbacks() {
         _ = NSApplication.shared
-        var deliver: (([ProcessReading]) -> Void)?
+        var deliver: ProcessSampler.Completion?
         let menu = TopProcessesMenu(.cpu) { _, _, done in deliver = done }
         menu.menuNeedsUpdate(menu)
         menu.menuWillOpen(menu)

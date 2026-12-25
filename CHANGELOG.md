@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.17] - 2026-12-25
+
+- Hover over GPU, Down, or Up to see up to five processes ranked by GPU time, download speed, or upload speed. The list refreshes every two seconds while open. GPU details depend on driver support (#28).
+
 ## [1.0.16] - 2026-12-25
 
 - The top five CPU and memory processes now refresh every two seconds while their submenu is open. Nano stops scanning processes as soon as you close it (#27).

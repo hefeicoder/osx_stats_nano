@@ -61,13 +61,16 @@ final class StatsMenuBuilder {
         }
         if config.showGPU {
             gpuItem = makeRow(icon: config.gpuIcon, label: gpuLabel, value: "—")
+            gpuItem?.submenu = TopProcessesMenu(.gpu)
             menu.addItem(gpuItem!)
         }
         if config.showNetwork {
             menu.addItem(NSMenuItem.separator())
             downItem = makeRow(icon: config.networkIcon, label: "Down", value: "—")
+            downItem?.submenu = TopProcessesMenu(.download)
             menu.addItem(downItem!)
             upItem = makeRow(icon: config.networkIcon, label: "Up", value: "—")
+            upItem?.submenu = TopProcessesMenu(.upload)
             menu.addItem(upItem!)
         }
 

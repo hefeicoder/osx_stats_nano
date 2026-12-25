@@ -45,9 +45,11 @@ Hover over **CPU**, **Memory**, **GPU**, **Down**, or **Up** to see up to five p
 
 Requires macOS 13 or later. Quit any running copy of Nano first.
 
-### Homebrew
+### Homebrew (recommended)
 
-[Homebrew](https://brew.sh/) builds Nano from source with Swift 5.9 or later. If you need the Xcode Command Line Tools, run `xcode-select --install`.
+[Homebrew](https://brew.sh/) builds Nano from source on your Mac and handles upgrades. Building locally usually avoids the first-launch warning macOS can show for the unnotarized app in the [DMG](#download-a-dmg).
+
+You’ll need Swift 5.9 or later. To install the Xcode Command Line Tools, run `xcode-select --install`.
 
 ```bash
 brew install hefeicoder/tap/osx-stats-nano

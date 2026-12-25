@@ -10,8 +10,9 @@ struct ProcessReading: Sendable {
     let value: Double  // Percent of one core, or bytes of physical footprint.
 }
 
-final class ProcessSampler: Sendable {
+final class ProcessSampler {
     static let limit = 5
+    private var timer: DispatchSourceTimer?
 
     struct Sample: Sendable {
         let pid: pid_t
@@ -20,45 +21,60 @@ final class ProcessSampler: Sendable {
         let memory: UInt64
     }
 
-    // The menu owns the request only while visible. Queued work holds it weakly,
-    // so closing or reopening discards both pending reads and undelivered results.
-    func start(_ metric: ProcessMetric, read: @escaping () -> [Sample] = samples,
+    deinit { timer?.cancel() }
+
+    // The menu owns one sampler for the lifetime of an open submenu.
+    func start(_ metric: ProcessMetric, interval: DispatchTimeInterval = .seconds(2),
+               read: @escaping () -> [Sample] = samples,
                completion: @escaping ([ProcessReading]) -> Void) {
-        let queue = DispatchQueue.global(qos: .userInitiated)
-        queue.async { [weak self] in
-            guard self != nil else { return }
-            let start = mach_absolute_time()
-            let first = read()
-            let finish: @Sendable () -> Void = { [weak self] in
-                guard self != nil else { return }
-                let top = Self.ranked(metric, first: first, elapsed: mach_absolute_time() - start)
-                let results = top.map { ProcessReading(pid: $0.pid, name: Self.name($0.pid), value: $0.value) }
-                // The main dispatch queue can be deferred while AppKit tracks a menu.
-                RunLoop.main.perform(inModes: [.eventTracking, .default]) { [weak self] in
-                    if self != nil { completion(results) }
+        guard timer == nil else { return }
+        let source = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
+        // A dispatch source never overlaps its own handlers. Keep the baseline
+        // here so a new opening always starts with fresh counters.
+        var previous = [pid_t: Sample]()
+        var lastTime: UInt64?
+        source.setEventHandler {
+            guard !source.isCancelled else { return }
+            let now = mach_absolute_time()
+            let current = read()
+            guard !source.isCancelled else { return }
+            let top = Self.ranked(metric, current: current, previous: previous,
+                                  elapsed: lastTime.map { now - $0 } ?? 0)
+            if metric == .cpu {
+                previous.removeAll(keepingCapacity: true)
+                for sample in current { previous[sample.pid] = sample }
+                let first = lastTime == nil
+                lastTime = now
+                if first {
+                    source.schedule(deadline: .now() + .milliseconds(500), repeating: interval)
+                    return
                 }
             }
-            if metric == .cpu {
-                queue.asyncAfter(deadline: .now() + .milliseconds(500), execute: finish)
-            } else {
-                finish()
+            let results = top.map { ProcessReading(pid: $0.pid, name: Self.name($0.pid), value: $0.value) }
+            // AppKit tracks an open menu without draining the main dispatch queue.
+            RunLoop.main.perform(inModes: [.eventTracking, .default]) {
+                if !source.isCancelled { completion(results) }
             }
         }
+        timer = source
+        source.schedule(deadline: .now(), repeating: interval)
+        source.activate()
     }
 
-    static func ranked(_ metric: ProcessMetric, first: [Sample], elapsed: UInt64 = 0,
-                       reread: (pid_t) -> Sample? = sample) -> [(pid: pid_t, value: Double)] {
+    static func ranked(_ metric: ProcessMetric, current: [Sample],
+                       previous: [pid_t: Sample] = [:], elapsed: UInt64 = 0) -> [(pid: pid_t, value: Double)] {
+        if metric == .cpu && elapsed == 0 { return [] }
         var top = [(pid: pid_t, value: Double)]()
-        for sample in first {
+        for sample in current {
             let value: Double
             switch metric {
             case .memory:
                 value = Double(sample.memory)
             case .cpu:
                 // CPU and elapsed time use the same Mach ticks. A reused PID has a new start time.
-                guard elapsed > 0, let next = reread(sample.pid), next.start == sample.start,
-                      next.cpu > sample.cpu else { continue }
-                value = 100 * Double(next.cpu - sample.cpu) / Double(elapsed)
+                guard let prior = previous[sample.pid], prior.start == sample.start,
+                      sample.cpu > prior.cpu else { continue }
+                value = 100 * Double(sample.cpu - prior.cpu) / Double(elapsed)
             }
             guard value > 0 else { continue }
             let index = top.firstIndex {
